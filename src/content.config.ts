@@ -60,10 +60,12 @@ export const librarySchema = z.object({
   relatedWritings: z.array(text).default([]),
 }).strict();
 
+const experimentKind = z.enum(['exploration', 'project']);
+
 export const experimentsSchema = z.object({
   ...datedFields,
   category: text,
-  kind: z.enum(['exploration', 'project']),
+  kind: experimentKind,
   sourceUrl: httpUrl.optional(),
   demoUrl: httpUrl.optional(),
 }).strict();
@@ -127,6 +129,21 @@ export const personalSchema = z.discriminatedUnion('kind', [
       journal: text,
       relatedWriting: text,
     }).strict(),
+  }).strict(),
+  z.object({
+    ...personalPageFields,
+    kind: z.literal('notes'),
+    emptyMessage: text,
+    backLabel: text,
+  }).strict(),
+  z.object({
+    ...personalPageFields,
+    kind: z.literal('experiments'),
+    emptyMessage: text,
+    backLabel: text,
+    kindLabels: z.record(experimentKind, z.object({ heading: text, entry: text }).strict()),
+    closing: z.object({ title: text, description: text }).strict(),
+    linkLabels: z.object({ navigation: text, source: text, demo: text }).strict(),
   }).strict(),
   z.object({ ...personalPageFields, kind: z.literal('page'), updated: date.optional() }).strict(),
   z.object({ ...personalPageFields, kind: z.literal('now'), updated: date }).strict(),

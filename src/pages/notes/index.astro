@@ -1,0 +1,34 @@
+---
+import ArchiveLayout from '../../layouts/ArchiveLayout.astro';
+import { getNotesSettings, getPublishedCollection, getSiteSettings, groupByDate } from '../../lib/content';
+
+const [site, archive, notes] = await Promise.all([
+  getSiteSettings(),
+  getNotesSettings(),
+  getPublishedCollection('notes'),
+]);
+const monthFormat = new Intl.DateTimeFormat('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+const dayFormat = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
+const groups = [...groupByDate(notes, 'month')].map(([month, entries]) => ({
+  id: `month-${month}`,
+  heading: monthFormat.format(entries[0].data.date),
+  entries: entries.map(({ id, data }) => ({
+    title: data.title,
+    href: `/notes/${id.split('/').map(encodeURIComponent).join('/')}/`,
+    excerpt: data.description,
+    metadata: `${data.category}  /  ${dayFormat.format(data.date)}`,
+  })),
+}));
+---
+
+<ArchiveLayout
+  title={`${archive.title} | ${site.title}`}
+  heading={archive.title}
+  description={archive.description}
+  emptyMessage={archive.emptyMessage}
+  groups={groups}
+  lang={site.lang}
+  identity={site.identity}
+  footer={site.footer}
+  skipLinkLabel={site.skipLinkLabel}
+/>

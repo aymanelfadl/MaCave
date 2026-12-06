@@ -1,0 +1,70 @@
+---
+import type { GetStaticPaths, InferGetStaticPropsType } from 'astro';
+import { render } from 'astro:content';
+import ReadingIntro from '../../components/ReadingIntro.astro';
+import ReadingLayout from '../../layouts/ReadingLayout.astro';
+import { getExperimentsSettings, getPublishedCollection, getSiteSettings } from '../../lib/content';
+
+export const getStaticPaths = (async () => {
+  const experiments = await getPublishedCollection('experiments');
+  return experiments.map(experiment => ({ params: { slug: experiment.id }, props: { experiment } }));
+}) satisfies GetStaticPaths;
+
+type Props = InferGetStaticPropsType<typeof getStaticPaths>;
+const { experiment } = Astro.props;
+const { title, description, category, date, kind, sourceUrl, demoUrl } = experiment.data;
+const [site, archive, { Content }] = await Promise.all([
+  getSiteSettings(),
+  getExperimentsSettings(),
+  render(experiment),
+]);
+---
+
+<ReadingLayout
+  title={`${title} | ${site.title}`}
+  description={description}
+  lang={site.lang}
+  identity={site.identity}
+  footer={site.footer}
+  skipLinkLabel={site.skipLinkLabel}
+>
+  <ReadingIntro
+    slot="header"
+    title={title}
+    description={description}
+    metadata={`${category}  /  ${archive.kindLabels[kind].entry}`}
+    date={date}
+    back={{ href: '/experiments/', label: archive.backLabel }}
+  />
+
+  <Content />
+
+  <Fragment slot="footer">
+    {(sourceUrl || demoUrl) && (
+      <footer class="experiment-footer">
+        <hr aria-hidden="true" />
+        <nav class="type-small" aria-label={archive.linkLabels.navigation}>
+          {sourceUrl && <a href={sourceUrl}>{archive.linkLabels.source}</a>}
+          {sourceUrl && demoUrl && <span aria-hidden="true">{' / '}</span>}
+          {demoUrl && <a href={demoUrl}>{archive.linkLabels.demo}</a>}
+        </nav>
+      </footer>
+    )}
+  </Fragment>
+</ReadingLayout>
+
+<style>
+  .experiment-footer {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-text);
+  }
+
+  .experiment-footer a {
+    text-decoration: none;
+  }
+
+  .experiment-footer a:hover {
+    text-decoration-line: underline;
+  }
+</style>

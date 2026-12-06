@@ -1,0 +1,40 @@
+---
+import type { GetStaticPaths, InferGetStaticPropsType } from 'astro';
+import { render } from 'astro:content';
+import ReadingIntro from '../../components/ReadingIntro.astro';
+import ReadingLayout from '../../layouts/ReadingLayout.astro';
+import { getNotesSettings, getPublishedCollection, getSiteSettings } from '../../lib/content';
+
+export const getStaticPaths = (async () => {
+  const notes = await getPublishedCollection('notes');
+  return notes.map(note => ({ params: { slug: note.id }, props: { note } }));
+}) satisfies GetStaticPaths;
+
+type Props = InferGetStaticPropsType<typeof getStaticPaths>;
+const { note } = Astro.props;
+const { title, description, category, date } = note.data;
+const [site, archive, { Content }] = await Promise.all([
+  getSiteSettings(),
+  getNotesSettings(),
+  render(note),
+]);
+---
+
+<ReadingLayout
+  title={`${title} | ${site.title}`}
+  description={description}
+  lang={site.lang}
+  identity={site.identity}
+  footer={site.footer}
+  skipLinkLabel={site.skipLinkLabel}
+>
+  <ReadingIntro
+    slot="header"
+    title={title}
+    description={description}
+    metadata={category}
+    date={date}
+    back={{ href: '/notes/', label: archive.backLabel }}
+  />
+  <Content />
+</ReadingLayout>

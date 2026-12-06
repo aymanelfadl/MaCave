@@ -1,0 +1,38 @@
+---
+interface Props {
+  title: string;
+  description: string;
+  metadata: string;
+  date: Date;
+  back: { href: string; label: string };
+}
+
+const { title, description, metadata, date, back } = Astro.props;
+const published = new Intl.DateTimeFormat('en-US', {
+  month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC',
+}).format(date);
+---
+
+<a class="reading-back type-small" href={back.href}>{back.label}</a>
+<p class="reading-metadata type-meta">{metadata}{'  /  '}<time datetime={date.toISOString().slice(0, 10)}>{published}</time></p>
+<h1>{title}</h1>
+<p class="type-body">{description}</p>
+<hr aria-hidden="true" />
+
+<style>
+  .reading-back {
+    align-self: flex-start;
+    max-inline-size: 100%;
+    color: var(--color-text-secondary);
+    text-decoration: none;
+  }
+
+  .reading-back:hover {
+    text-decoration-line: underline;
+  }
+
+  .reading-metadata {
+    white-space: pre-wrap;
+    text-transform: uppercase;
+  }
+</style>

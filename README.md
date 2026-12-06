@@ -6,9 +6,9 @@ The [Figma design](https://www.figma.com/design/oWVa0UPbF5Xu3guZEf9rRR) is the v
 
 ## Current scope
 
-Phases 1–7 establish Astro, strict TypeScript, Figma design foundations, shared layouts, five validated Markdown collections, the homepage, writings, and the Library.
+Phases 1–8 establish Astro, strict TypeScript, Figma design foundations, shared layouts, five validated Markdown collections, the homepage, and the content archives and detail pages.
 
-The `/writings/` and `/library/` archives and their detail pages are generated from published Markdown during the build.
+The `/writings/`, `/library/`, `/notes/`, and `/experiments/` archives and their detail pages are generated from published Markdown during the build.
 
 ## Local development
 
@@ -60,18 +60,26 @@ src/
 ├── components/
 │   ├── Header.astro        Identity wordmark and hairline.
 │   ├── Footer.astro        One responsive subscription/contact and navigation footer.
-│   └── ContentEntry.astro  Title link, excerpt, metadata, and decorative separator.
+│   ├── ContentEntry.astro  Title link, excerpt, metadata, and decorative separator.
+│   └── ReadingIntro.astro  Back link, metadata, title, and description for notes and experiments.
 ├── layouts/
 │   ├── SiteLayout.astro     Shared HTML document, landmarks, and default content slot.
+│   ├── ArchiveLayout.astro  Introduction, grouped entries, and optional closing section.
 │   └── ReadingLayout.astro  Narrow reading column with slots for the introduction, prose, and navigation.
 ├── pages/
 │   ├── index.astro     Markdown-backed introduction and recent published writings.
 │   ├── writings/
 │   │   ├── index.astro      Year-by-year archive of published writings.
 │   │   └── [...slug].astro  Static page for each published writing.
-│   └── library/
-│       ├── index.astro      Books grouped by reading status.
-│       └── [...slug].astro  Book details and Markdown reading notes.
+│   ├── library/
+│   │   ├── index.astro      Books grouped by reading status.
+│   │   └── [...slug].astro  Book details and Markdown reading notes.
+│   ├── notes/
+│   │   ├── index.astro      Notes grouped by month.
+│   │   └── [...slug].astro  Individual note pages.
+│   └── experiments/
+│       ├── index.astro      Explorations and longer projects.
+│       └── [...slug].astro  Experiment details and optional project links.
 ├── content.config.ts  Native collection loaders and validated front matter schemas.
 ├── lib/
 │   ├── content.ts       Public retrieval, draft filtering, sorting, grouping, reading-time estimate.
@@ -90,11 +98,14 @@ src/
         ├── home.md     Homepage copy, metadata labels, archive link, and writing limit.
         ├── writings.md Archive copy, empty message, and article navigation labels.
         ├── library.md  Library copy, status labels, and book navigation labels.
+        ├── notes.md    Notes archive copy and back link label.
+        ├── experiments.md Experiment archive copy, group labels, and link labels.
         └── now.md      Draft sample for the future Now page.
 tests/
 ├── content.test.mjs    Native collection validation and Markdown rendering checks.
 ├── homepage.test.mjs   Populated, limited, all-draft, and empty homepage checks.
 ├── library.test.mjs    Reading groups, book notes, explicit references, and draft exclusion.
+├── notes-experiments.test.mjs Notes and experiment archives, detail pages, and draft exclusion.
 ├── writings.test.mjs   Archive and article generation, navigation, and draft exclusion.
 ├── helpers/           Isolated Astro builds and temporary homepage fixture publication.
 └── fixtures/
@@ -102,7 +113,7 @@ tests/
     └── homepage/                Three draft writing fixtures matching Figma's homepage.
 ```
 
-Every content directory has sample Markdown. The five article/book/note/experiment/Now samples are drafts. Published site copy lives in `personal/site.md`, `personal/home.md`, `personal/writings.md`, and `personal/library.md`.
+Every content directory has sample Markdown. The five article/book/note/experiment/Now samples are drafts. Published site copy lives in the personal collection.
 
 `node_modules/`, `.astro/`, and `dist/` are generated locally and ignored by Git.
 
@@ -182,7 +193,7 @@ The article variant uses Figma's 46px desktop gap around the main content and th
 
 Pages retrieve `personal/site` through `getSiteSettings()`. It supplies identity and footer copy, navigation labels, link destinations, and the site title. Layouts and components receive these values through props. A missing, draft, or incorrectly shaped site-settings entry stops the build.
 
-Figma contains labels but no hyperlink targets. GitHub points to the confirmed profile. LinkedIn and Email appear as plain text until their public destinations are supplied. Writings and Library link to their archives. The remaining site directory destinations and `/rss.xml` are scheduled for later phases.
+Figma contains labels but no hyperlink targets. GitHub points to the confirmed profile. LinkedIn and Email appear as plain text until their public destinations are supplied. Writings, Library, Notes, and Experiments link to their archives. About, Now, and `/rss.xml` are scheduled for later phases.
 
 The skip link is an accessibility addition. It becomes visible on keyboard focus and targets the focusable main landmark. It is outside `Header`, which still contains only the identity link.
 
@@ -217,7 +228,7 @@ All four dated collections require nonempty `title` and `description` strings an
 
 For a library entry, `date` is the date of the website entry; `publicationYear` describes the book.
 
-The `personal` collection has six schema variants:
+The `personal` collection has eight schema variants:
 
 | Kind | Required metadata | Optional metadata |
 | --- | --- | --- |
@@ -225,6 +236,8 @@ The `personal` collection has six schema variants:
 | `home` | `kind: home`, title, description, eyebrow, closing, `recentWritings` configuration | `slug`, `draft` |
 | `writings` | `kind: writings`, title, description, `emptyMessage`, and `articleNavigation` labels | `slug`, `draft` |
 | `library` | `kind: library`, title, description, `emptyMessage`, `statusLabels`, `readingNotesLabel`, and `bookLabels` | `slug`, `draft` |
+| `notes` | `kind: notes`, title, description, `emptyMessage`, and `backLabel` | `slug`, `draft` |
+| `experiments` | `kind: experiments`, title, description, `emptyMessage`, `backLabel`, `kindLabels`, `closing`, and `linkLabels` | `slug`, `draft` |
 | `page` | `kind: page`, title, description | `slug`, `draft`, `updated` |
 | `now` | `kind: now`, title, description, updated date | `slug`, `draft` |
 
@@ -265,7 +278,7 @@ Astro generates the collection names and `CollectionEntry<'writings'>`-style typ
 | `isPublished(entry)` | Shared `draft: false` publication policy. |
 | `getPublishedCollection(collection)` | Native `getCollection()` with the publication filter. |
 | `getPublishedEntry(collection, id)` | Native `getEntry()` returning `undefined` for missing or draft entries. |
-| `getSiteSettings()` / `getWritingsSettings()` / `getLibrarySettings()` | Require published settings of the corresponding personal entry kind. |
+| `getSiteSettings()` and the archive settings helpers | Require published settings of the corresponding personal entry kind. |
 | `sortByDate(entries)` | A new array ordered newest first, with ID ordering for date ties. |
 | `groupByDate(entries, 'year' \| 'month')` | A chronological `Map` keyed by UTC year or `YYYY-MM`, containing sorted entries. |
 | `estimateReadingMinutes(body)` | Approximate reading time from Markdown source words at 200 words per minute, rounded up to at least one minute. |
@@ -327,6 +340,12 @@ To preview a writing, start `npm run dev` and open `/writings/`. Add a Markdown 
 Keep the book's metadata and notes in one Markdown file under `src/content/library/`. The title opens `/library/<id>/` and the Reading notes link jumps to the body when it exists. Use `##` for notes, observations, or reflection sections and `>` for quoted passages. A section that begins with a blockquote uses the smaller heading style from the book detail design. A page reference can appear after a quotation as a plain paragraph or as `<p class="type-meta">Page 42</p>` to match Figma's metadata typography.
 
 Add writing IDs under the optional `relatedWritings` field in the book's front matter. Use the writing's ID, such as `on-belief-and-identity`, without the `/writings/` prefix. The book page shows those published writings in the specified order. Draft and missing references are omitted. The Library test covers the archive, Markdown notes, the notes link, named references, and removing pages when books return to draft.
+
+## Notes and Experiments
+
+`/notes/` groups published notes by UTC month, newest first. `/experiments/` groups published entries by their validated `kind`, with explorations first and longer projects second. Entries are newest first within each group. Both use `ArchiveLayout` and `ContentEntry` to match the Notes and Experiments Figma archives. A group is shown when it has published entries. Archive copy, back links, and the closing note on Experiments are managed in `personal/notes.md` and `personal/experiments.md`.
+
+Add individual Markdown files under `src/content/notes/` or `src/content/experiments/`. Astro generates `/notes/<id>/` and `/experiments/<id>/` from published entries. The shared reading layout renders the Markdown body and provides the narrow reading column. Experiment details show Source code and Live demo links when the validated `sourceUrl` and `demoUrl` fields are present.
 
 ## Agreed implementation decisions
 

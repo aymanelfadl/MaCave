@@ -44,6 +44,22 @@ export async function getLibrarySettings() {
   return entry.data;
 }
 
+export async function getNotesSettings() {
+  const entry = await getPublishedEntry('personal', 'notes');
+  if (!entry || entry.data.kind !== 'notes') {
+    throw new Error('A published personal/notes entry with notes settings is required.');
+  }
+  return entry.data;
+}
+
+export async function getExperimentsSettings() {
+  const entry = await getPublishedEntry('personal', 'experiments');
+  if (!entry || entry.data.kind !== 'experiments') {
+    throw new Error('A published personal/experiments entry with experiment settings is required.');
+  }
+  return entry.data;
+}
+
 interface DatedEntry {
   id: string;
   data: { date: Date };
