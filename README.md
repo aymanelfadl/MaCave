@@ -6,9 +6,9 @@ The [Figma design](https://www.figma.com/design/oWVa0UPbF5Xu3guZEf9rRR) is the v
 
 ## Current scope
 
-Phases 1–5 establish Astro, strict TypeScript, Figma design foundations, shared layouts, five validated Markdown collections, and the homepage.
+Phases 1–6 establish Astro, strict TypeScript, Figma design foundations, shared layouts, five validated Markdown collections, the homepage, and the writings archive and article pages.
 
-The homepage retrieves its copy from the personal collection and recent published writings through the public content helpers. Individual content pages, archives, and feeds are scheduled for later phases.
+Writings are available at `/writings/`. The archive and each article page are generated from the published Markdown collection during the build.
 
 ## Local development
 
@@ -26,7 +26,7 @@ Astro prints the local development URL in the terminal.
 | `npm ci` | Install the exact dependency versions recorded in the lockfile. |
 | `npm run dev` | Start the development server with live updates. |
 | `npm run check` | Validate types in Astro and TypeScript files. |
-| `npm test` | Validate the content system and homepage using isolated native Astro builds. |
+| `npm test` | Validate content, the homepage, and writing routes using isolated Astro builds. |
 | `npm run build` | Check types, then generate static output in `dist/`. |
 | `npm run preview` | Serve the latest production build locally. |
 
@@ -63,12 +63,16 @@ src/
 │   └── ContentEntry.astro  Title link, excerpt, metadata, and decorative separator.
 ├── layouts/
 │   ├── SiteLayout.astro     Shared HTML document, landmarks, and default content slot.
-│   └── ReadingLayout.astro  Narrow reading column, intro slot, and prose slot.
+│   └── ReadingLayout.astro  Narrow reading column with slots for the introduction, prose, and navigation.
 ├── pages/
-│   └── index.astro     Markdown-backed introduction and recent published writings.
+│   ├── index.astro     Markdown-backed introduction and recent published writings.
+│   └── writings/
+│       ├── index.astro      Year-by-year archive of published writings.
+│       └── [...slug].astro  Static page for each published writing.
 ├── content.config.ts  Native collection loaders and validated front matter schemas.
 ├── lib/
-│   └── content.ts     Public retrieval, draft filtering, sorting, grouping, reading-time estimate.
+│   ├── content.ts       Public retrieval, draft filtering, sorting, grouping, reading-time estimate.
+│   └── writing-path.ts Builds article URLs from stable writing IDs.
 ├── styles/
 │   ├── tokens.css      Semantic design variables and responsive overrides.
 │   ├── global.css      Font faces, document defaults, type roles, columns, and focus states.
@@ -81,17 +85,19 @@ src/
     └── personal/
         ├── site.md     Shared identity, footer copy, links, and accessibility labels.
         ├── home.md     Homepage copy, metadata labels, archive link, and writing limit.
+        ├── writings.md Archive copy, empty message, and article navigation labels.
         └── now.md      Draft sample for the future Now page.
 tests/
 ├── content.test.mjs    Native collection validation and Markdown rendering checks.
 ├── homepage.test.mjs   Populated, limited, all-draft, and empty homepage checks.
+├── writings.test.mjs   Archive and article generation, navigation, and draft exclusion.
 ├── helpers/           Isolated Astro builds and temporary homepage fixture publication.
 └── fixtures/
     ├── content-check.astro.txt   Test page copied into a temporary project's pages directory.
     └── homepage/                Three draft writing fixtures matching Figma's homepage.
 ```
 
-Every content directory has sample Markdown. The five article/book/note/experiment/Now samples remain drafts. `personal/site.md` and `personal/home.md` are published sources of website copy.
+Every content directory has sample Markdown. The five article/book/note/experiment/Now samples are drafts. Published site copy lives in `personal/site.md`, `personal/home.md`, and `personal/writings.md`.
 
 `node_modules/`, `.astro/`, and `dist/` are generated locally and ignored by Git.
 
@@ -150,7 +156,8 @@ Reading page → ReadingLayout → SiteLayout
                                ├── Header
                                ├── main → article
                                │           ├── named "header" slot (optional)
-                               │           └── .prose → default slot
+                               │           ├── .prose → default slot
+                               │           └── named "footer" slot (optional)
                                └── Footer
 ```
 
@@ -162,15 +169,15 @@ Reading page → ReadingLayout → SiteLayout
 
 The footer follows [Figma desktop component 4:38](https://www.figma.com/design/oWVa0UPbF5Xu3guZEf9rRR?node-id=4-38) and [mobile component 4:57](https://www.figma.com/design/oWVa0UPbF5Xu3guZEf9rRR?node-id=4-57): 64px desktop insets, 40px mobile vertical insets with 26px horizontal gutters, 36px between mobile groups, 20px between subscription items, 48px between directory columns, and 14px between directory rows. These values are centralized in `tokens.css`, alongside the 24px RSS pill radius and 8px control padding. At the reference widths, the footer's content determines its 305px desktop and 405px mobile height; no fixed height is set.
 
-`ReadingLayout.astro` wraps `SiteLayout`, using the 640px column for both identity and content. It accepts the same site props and an `article` (default) or `book` variant. The optional `header` slot sits outside the prose wrapper, so a caller can provide its own title and introductory metadata. The default slot becomes the reading body. The `head` slot is forwarded to `SiteLayout`.
+`ReadingLayout.astro` wraps `SiteLayout`, using the 640px column for both identity and content. It accepts the same site props and an `article` (default) or `book` variant. The optional `header` slot holds the title and introductory metadata. The default slot becomes the reading body, and the optional `footer` slot holds navigation after the prose. The `head` slot is forwarded to `SiteLayout`.
 
 The article variant uses Figma's 46px desktop gap around the main content and the 46 / 56px article title style. The book variant keeps the standard 56px desktop section gap and display title. Both use the established mobile sizes and spacing. These layouts do not query content collections or generate article/book pages.
 
 ### Shared content source
 
-The homepage retrieves `personal/site` through `getPublishedEntry()` and narrows its `kind` to `site`. The original `site.md` file is unchanged. All identity/footer copy, navigation labels, link destinations, and the document title still live there. Components receive values through props; they do not import content or depend on a collection schema. A missing, draft, or incorrectly shaped site-settings entry stops the build.
+Pages retrieve `personal/site` through `getSiteSettings()`. It supplies identity and footer copy, navigation labels, link destinations, and the site title. Layouts and components receive these values through props. A missing, draft, or incorrectly shaped site-settings entry stops the build.
 
-Figma contains labels but no hyperlink targets. GitHub points to the confirmed profile. LinkedIn and Email remain plain text until their public destinations are supplied; no placeholder URLs are used. Site-directory links point to the planned pages, and the RSS control points to `/rss.xml`; those destinations will be implemented in their scheduled phases.
+Figma contains labels but no hyperlink targets. GitHub points to the confirmed profile. LinkedIn and Email appear as plain text until their public destinations are supplied. Writings links to the archive. The remaining site directory destinations and `/rss.xml` are scheduled for later phases.
 
 The skip link is an accessibility addition. It becomes visible on keyboard focus and targets the focusable main landmark. It is outside `Header`, which still contains only the identity link.
 
@@ -205,12 +212,13 @@ All four dated collections require nonempty `title` and `description` strings an
 
 For a library entry, `date` is the date of the website entry; `publicationYear` describes the book.
 
-The `personal` collection has four schema variants:
+The `personal` collection has five schema variants:
 
 | Kind | Required metadata | Optional metadata |
 | --- | --- | --- |
 | `site` | Existing title, language, identity, skip-link label, and complete footer configuration | `slug`, `draft`; omitted `kind` defaults to `site`, preserving the current file |
 | `home` | `kind: home`, title, description, eyebrow, closing, `recentWritings` configuration | `slug`, `draft` |
+| `writings` | `kind: writings`, title, description, `emptyMessage`, and `articleNavigation` labels | `slug`, `draft` |
 | `page` | `kind: page`, title, description | `slug`, `draft`, `updated` |
 | `now` | `kind: now`, title, description, updated date | `slug`, `draft` |
 
@@ -244,13 +252,14 @@ Astro generates the collection names and `CollectionEntry<'writings'>`-style typ
 
 ### Public content helpers
 
-`src/lib/content.ts` contains six small functions:
+`src/lib/content.ts` provides the following helpers:
 
 | Function | Responsibility |
 | --- | --- |
 | `isPublished(entry)` | Shared `draft: false` publication policy. |
 | `getPublishedCollection(collection)` | Native `getCollection()` with the publication filter. |
 | `getPublishedEntry(collection, id)` | Native `getEntry()` returning `undefined` for missing or draft entries. |
+| `getSiteSettings()` / `getWritingsSettings()` | Require the published site or writings settings, with the correct personal entry kind. |
 | `sortByDate(entries)` | A new array ordered newest first, with ID ordering for date ties. |
 | `groupByDate(entries, 'year' \| 'month')` | A chronological `Map` keyed by UTC year or `YYYY-MM`, containing sorted entries. |
 | `estimateReadingMinutes(body)` | Approximate reading time from Markdown source words at 200 words per minute, rounded up to at least one minute. |
@@ -271,7 +280,7 @@ The helpers do not import layouts, format display labels, generate routes, cache
 
 `npm test` uses Node's built-in test runner and the installed Astro CLI. It creates temporary projects containing copies of the real configuration, schemas, helpers, and content. The test fixture lives outside application routes and is copied into those temporary projects for rendering. Each build runs in its own process and temporary files are removed afterward. No testing dependencies are installed.
 
-The suite checks required and invalid metadata across all five schemas, default fields, list and individual draft filtering, chronological order, stable ties, UTC groups and year boundaries, ID stability after renaming, duplicate-ID failures, native loader failures, and rendered Markdown. It also scans every emitted test artifact for a private draft marker. The application generates only the homepage route at this stage.
+The suite checks required and invalid metadata across all five schemas, default fields, list and individual draft filtering, chronological order, stable ties, UTC groups and year boundaries, ID stability after renaming, duplicate-ID failures, native loader failures, and rendered Markdown. It also scans emitted test artifacts for a private draft marker.
 
 ## Homepage
 
@@ -291,11 +300,19 @@ writings/*.md   → public draft filter → newest-first sort → configured lim
 
 Change `recentWritings.limit` in `src/content/personal/home.md` to control how many entries appear; the Figma default is three. A limit of zero, an all-draft collection, or an empty collection omits the entire recent section and its archive link. The introduction and footer retain their normal document flow. Required `site` and `home` entries must exist and be published, or the build fails with an explicit error.
 
-All homepage editorial copy and labels come from Markdown front matter. Astro interpolates those values during static generation; the homepage does not need to render a Markdown body. There are no client scripts, hydration, or browser-side content queries. Writing links target `/writings/<id>/` and the archive link targets `/writings/`; those pages belong to Phase 6.
+All homepage editorial copy and labels come from Markdown front matter. Astro interpolates those values during static generation. Writing links open `/writings/<id>/` and the archive link opens `/writings/`.
 
 `tests/fixtures/homepage/` holds three draft fixtures using the Figma titles and excerpts. Tests publish copies in isolated temporary projects, give those copies bodies with predictable reading estimates, and restore their draft status before checking the empty state. The repository's five original samples remain drafts. The homepage test also checks a newer excluded draft, sorting, limits of three/one/zero, editorial changes through Markdown, a genuinely empty collection, draft-marker exclusion, and the absence of emitted scripts.
 
 Phase 5 browser validation used those temporary published copies at 320, 390, 731, 767, 768, 960, 1120, and 1440px. The populated 1120px and 390px pages matched Figma's content dimensions, line wrapping, and section positions. Keyboard focus, skip navigation, semantic headings and landmarks, local font loading, text contrast (minimum approximately 5.6:1), and 200%/400% enlarged text without horizontal overflow were checked. With the fixtures restored to drafts, the production homepage contains the introduction and footer until real writings are published.
+
+## Writings
+
+The archive uses the [desktop](https://www.figma.com/design/oWVa0UPbF5Xu3guZEf9rRR?node-id=6-107) and [mobile](https://www.figma.com/design/oWVa0UPbF5Xu3guZEf9rRR?node-id=6-165) Figma frames. It groups published writings by UTC year, newest first. Each entry shows the Markdown title and description, publication date, and category. Edit `src/content/personal/writings.md` to change the archive introduction, empty message, or article navigation labels.
+
+Astro's `getStaticPaths()` creates one `/writings/<id>/` page per published entry. An explicit `slug` can preserve the URL when a Markdown file is renamed, including slugs with multiple path segments. `render()` turns the body into HTML for `ReadingLayout`. The article's header shows its category and publication date. The previous link opens the next older entry and the next link opens the next newer entry, where available. On mobile the article follows the site's existing gutters and type scale.
+
+To preview a writing, start `npm run dev` and open `/writings/`. Add a Markdown file under `src/content/writings/` with valid front matter and `draft: false` to list it and generate its page. With all samples in draft, the archive displays its empty message. The integration test builds temporary published entries, checks their links and rendered HTML, and verifies that a rebuild after unpublishing removes the article pages.
 
 ## Agreed implementation decisions
 

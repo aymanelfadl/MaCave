@@ -55,6 +55,7 @@
   /* Writing entry 8:184 and homepage list 2:33 / 2:62. */
   --space-entry-detail: var(--space-control-block);
   --space-list-items: 0.75rem;
+  --space-archive-items: 0.875rem; /* Figma 6:114 / 6:172. */
 
   /* Accessibility additions; Figma does not specify focus states. */
   --focus-ring-width: 0.125rem;

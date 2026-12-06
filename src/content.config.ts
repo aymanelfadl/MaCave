@@ -102,6 +102,17 @@ export const personalSchema = z.discriminatedUnion('kind', [
       archive: link,
     }).strict(),
   }).strict(),
+  z.object({
+    ...personalPageFields,
+    kind: z.literal('writings'),
+    emptyMessage: text,
+    articleNavigation: z.object({
+      label: text,
+      backLabel: text,
+      previousLabel: text,
+      nextLabel: text,
+    }).strict(),
+  }).strict(),
   z.object({ ...personalPageFields, kind: z.literal('page'), updated: date.optional() }).strict(),
   z.object({ ...personalPageFields, kind: z.literal('now'), updated: date }).strict(),
 ]);

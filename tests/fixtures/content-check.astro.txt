@@ -11,7 +11,7 @@ const publishedIds = {
   notes: ['published-note'],
   library: ['published-book'],
   experiments: ['published-experiment'],
-  personal: ['home', 'published-now', 'site'],
+  personal: ['home', 'published-now', 'site', 'writings'],
 };
 let publicationChecks = 0;
 for (const name of collectionNames) {

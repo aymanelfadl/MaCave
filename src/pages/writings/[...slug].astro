@@ -1,0 +1,101 @@
+---
+import type { GetStaticPaths, InferGetStaticPropsType } from 'astro';
+import { render } from 'astro:content';
+import ReadingLayout from '../../layouts/ReadingLayout.astro';
+import { getPublishedCollection, getSiteSettings, getWritingsSettings, sortByDate } from '../../lib/content';
+import { writingPath, writingsPath } from '../../lib/writing-path';
+
+export const getStaticPaths = (async () => {
+  const writings = sortByDate(await getPublishedCollection('writings'));
+  return writings.map((writing, index) => ({
+    params: { slug: writing.id },
+    props: {
+      writing,
+      previous: writings.at(index + 1),
+      next: index > 0 ? writings[index - 1] : undefined,
+    },
+  }));
+}) satisfies GetStaticPaths;
+
+type Props = InferGetStaticPropsType<typeof getStaticPaths>;
+const { writing, previous, next } = Astro.props;
+const { title, description, category, date } = writing.data;
+const [site, archive, { Content }] = await Promise.all([
+  getSiteSettings(),
+  getWritingsSettings(),
+  render(writing),
+]);
+const navigation = archive.articleNavigation;
+const published = new Intl.DateTimeFormat('en-US', {
+  month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC',
+}).format(date);
+---
+
+<ReadingLayout
+  title={`${title} | ${site.title}`}
+  description={description}
+  lang={site.lang}
+  identity={site.identity}
+  footer={site.footer}
+  skipLinkLabel={site.skipLinkLabel}
+>
+  <Fragment slot="header">
+    <a class="article-back type-small" href={writingsPath}>{navigation.backLabel}</a>
+    <p class="article-metadata type-meta">{category}{'  /  '}<time datetime={date.toISOString().slice(0, 10)}>{published}</time></p>
+    <h1>{title}</h1>
+    <p class="type-body">{description}</p>
+    <hr aria-hidden="true" />
+  </Fragment>
+
+  <Content />
+
+  <Fragment slot="footer">
+    {(previous || next) && (
+      <footer class="article-footer">
+        <hr aria-hidden="true" />
+        <nav class="article-navigation type-small" aria-label={navigation.label}>
+          {previous && (
+            <a href={writingPath(previous.id)} rel="prev" aria-label={`${navigation.previousLabel}: ${previous.data.title}`}>
+              {navigation.previousLabel}
+            </a>
+          )}
+          {previous && next && <span aria-hidden="true">{' / '}</span>}
+          {next && (
+            <a href={writingPath(next.id)} rel="next" aria-label={`${navigation.nextLabel}: ${next.data.title}`}>
+              {navigation.nextLabel}
+            </a>
+          )}
+        </nav>
+      </footer>
+    )}
+  </Fragment>
+</ReadingLayout>
+
+<style>
+  .article-back {
+    align-self: flex-start;
+    max-inline-size: 100%;
+    color: var(--color-text-secondary);
+  }
+
+  .article-metadata {
+    white-space: pre-wrap;
+    text-transform: uppercase;
+  }
+
+  .article-footer {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-text);
+  }
+
+  .article-back,
+  .article-navigation a {
+    text-decoration: none;
+  }
+
+  .article-back:hover,
+  .article-navigation a:hover {
+    text-decoration-line: underline;
+  }
+</style>

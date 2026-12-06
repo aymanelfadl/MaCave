@@ -1,0 +1,80 @@
+---
+import ContentEntry from '../../components/ContentEntry.astro';
+import SiteLayout from '../../layouts/SiteLayout.astro';
+import { getPublishedCollection, getSiteSettings, getWritingsSettings, groupByDate } from '../../lib/content';
+import { writingPath } from '../../lib/writing-path';
+
+const [site, archive, writings] = await Promise.all([
+  getSiteSettings(),
+  getWritingsSettings(),
+  getPublishedCollection('writings'),
+]);
+const years = groupByDate(writings, 'year');
+const dateFormat = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
+---
+
+<SiteLayout
+  title={`${archive.title} | ${site.title}`}
+  description={archive.description}
+  lang={site.lang}
+  identity={site.identity}
+  footer={site.footer}
+  skipLinkLabel={site.skipLinkLabel}
+>
+  <div class="writings-archive">
+    <header class="archive-introduction">
+      <h1>{archive.title}</h1>
+      <p class="type-body">{archive.description}</p>
+    </header>
+
+    {years.size === 0 && <p class="type-body">{archive.emptyMessage}</p>}
+
+    {[...years].map(([year, entries]) => (
+      <section class="archive-year" aria-labelledby={`year-${year}`}>
+        <h2 class="type-meta" id={`year-${year}`}>{year}</h2>
+        <ol class="archive-entries" role="list">
+          {entries.map(({ id, data }) => (
+            <li>
+              <ContentEntry
+                title={data.title}
+                href={writingPath(id)}
+                excerpt={data.description}
+                metadata={data.category}
+                date={{ label: dateFormat.format(data.date), datetime: data.date.toISOString().slice(0, 10) }}
+              />
+            </li>
+          ))}
+        </ol>
+      </section>
+    ))}
+  </div>
+</SiteLayout>
+
+<style>
+  .writings-archive,
+  .archive-introduction,
+  .archive-year,
+  .archive-entries {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .writings-archive {
+    gap: var(--space-section);
+  }
+
+  .archive-introduction {
+    gap: var(--space-introduction);
+  }
+
+  .archive-year,
+  .archive-entries {
+    gap: var(--space-archive-items);
+  }
+
+  .archive-entries {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+</style>

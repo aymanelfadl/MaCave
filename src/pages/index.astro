@@ -1,20 +1,17 @@
 ---
 import SiteLayout from '../layouts/SiteLayout.astro';
 import ContentEntry from '../components/ContentEntry.astro';
-import { getPublishedEntry, getPublishedCollection, sortByDate, estimateReadingMinutes } from '../lib/content';
+import { getSiteSettings, getPublishedEntry, getPublishedCollection, sortByDate, estimateReadingMinutes } from '../lib/content';
+import { writingPath } from '../lib/writing-path';
 
-const [siteEntry, homeEntry, writings] = await Promise.all([
-  getPublishedEntry('personal', 'site'),
+const [site, homeEntry, writings] = await Promise.all([
+  getSiteSettings(),
   getPublishedEntry('personal', 'home'),
   getPublishedCollection('writings'),
 ]);
-if (!siteEntry || siteEntry.data.kind !== 'site') {
-  throw new Error('A published personal/site entry with site settings is required.');
-}
 if (!homeEntry || homeEntry.data.kind !== 'home') {
   throw new Error('A published personal/home entry with homepage content is required.');
 }
-const site = siteEntry.data;
 const home = homeEntry.data;
 const recentWritings = sortByDate(writings).slice(0, home.recentWritings.limit);
 ---
@@ -44,7 +41,7 @@ const recentWritings = sortByDate(writings).slice(0, home.recentWritings.limit);
               <li>
                 <ContentEntry
                   title={writing.data.title}
-                  href={`/writings/${writing.id}/`}
+                  href={writingPath(writing.id)}
                   excerpt={writing.data.description}
                   metadata={`${writing.data.category}  /  ${estimateReadingMinutes(writing.body)} ${home.recentWritings.readingTimeLabel}`}
                 />

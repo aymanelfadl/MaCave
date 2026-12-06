@@ -20,6 +20,7 @@ const { variant = 'article', ...siteProps } = Astro.props;
       )
     }
     <div class="prose"><slot /></div>
+    <slot name="footer" />
   </article>
 </SiteLayout>
 

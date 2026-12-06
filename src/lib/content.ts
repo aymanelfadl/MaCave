@@ -20,6 +20,22 @@ export async function getPublishedEntry<C extends CollectionKey>(
   return entry && isPublished(entry) ? entry : undefined;
 }
 
+export async function getSiteSettings() {
+  const entry = await getPublishedEntry('personal', 'site');
+  if (!entry || entry.data.kind !== 'site') {
+    throw new Error('A published personal/site entry with site settings is required.');
+  }
+  return entry.data;
+}
+
+export async function getWritingsSettings() {
+  const entry = await getPublishedEntry('personal', 'writings');
+  if (!entry || entry.data.kind !== 'writings') {
+    throw new Error('A published personal/writings entry with archive settings is required.');
+  }
+  return entry.data;
+}
+
 interface DatedEntry {
   id: string;
   data: { date: Date };
