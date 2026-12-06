@@ -6,9 +6,9 @@ The [Figma design](https://www.figma.com/design/oWVa0UPbF5Xu3guZEf9rRR) is the v
 
 ## Current scope
 
-Phases 1–3 establish Astro, strict TypeScript, Figma design tokens, self-hosted fonts, responsive typography, shared layouts, the identity header, and the footer. The index remains a minimal scaffold using the shared layout; the homepage will be implemented in Phase 5.
+Phases 1–4 establish Astro, strict TypeScript, Figma design foundations, shared layouts, and five validated Markdown collections. The index remains a minimal scaffold using the shared layout; the homepage will be implemented in Phase 5.
 
-Markdown collection schemas come in Phase 4.
+Collection loading and retrieval are implemented. Individual content pages, archives, feeds, and the homepage are still scheduled for later phases.
 
 ## Local development
 
@@ -26,6 +26,7 @@ Astro prints the local development URL in the terminal.
 | `npm ci` | Install the exact dependency versions recorded in the lockfile. |
 | `npm run dev` | Start the development server with live updates. |
 | `npm run check` | Validate types in Astro and TypeScript files. |
+| `npm test` | Validate the content system using isolated native Astro builds. |
 | `npm run build` | Check types, then generate static output in `dist/`. |
 | `npm run preview` | Serve the latest production build locally. |
 
@@ -37,7 +38,7 @@ Astro prints the local development URL in the terminal.
 | --- | --- |
 | `package.json` | Project metadata, commands, Node requirement, and direct dependencies. |
 | `package-lock.json` | Exact resolved dependencies for reproducible installs; keep it in Git. |
-| `astro.config.mjs` | Selects static output. Hosting and domain settings are deferred. |
+| `astro.config.mjs` | Selects static output, rejects identifier/route conflicts, and keeps code-block styling in CSS. Hosting and domain settings are deferred. |
 | `tsconfig.json` | Extends Astro's strict preset, includes generated Astro types, and excludes build output. |
 | `.nvmrc` | Selects Node.js 24 for nvm users. |
 | `.gitignore` | Excludes installed dependencies, generated output, logs, and local environment files. |
@@ -64,6 +65,9 @@ src/
 │   └── ReadingLayout.astro  Narrow reading column, intro slot, and prose slot.
 ├── pages/
 │   └── index.astro     Minimal scaffold passing Markdown-backed props to SiteLayout.
+├── content.config.ts  Native collection loaders and validated front matter schemas.
+├── lib/
+│   └── content.ts     Public retrieval, draft filtering, chronological sorting, UTC grouping.
 ├── styles/
 │   ├── tokens.css      Semantic design variables and responsive overrides.
 │   ├── global.css      Font faces, document defaults, type roles, columns, and focus states.
@@ -75,9 +79,13 @@ src/
     ├── experiments/    Experiments and longer projects.
     └── personal/
         └── site.md     Shared identity, footer copy, links, and accessibility labels.
+tests/
+├── content.test.mjs    Node's built-in test runner and isolated Astro CLI builds.
+└── fixtures/
+    └── content-check.astro.txt   Test input copied into a temporary project's pages directory.
 ```
 
-Empty source directories contain `.gitkeep` placeholders so Git can preserve the initial structure. Remove a placeholder when the directory gains its first real file. `src/content.config.ts` will be added with the schemas in Phase 4; the directories are not active collections yet.
+Every content directory now has sample Markdown. The samples are explicitly marked as drafts; `personal/site.md` remains the existing published source of shared copy.
 
 `node_modules/`, `.astro/`, and `dist/` are generated locally and ignored by Git.
 
@@ -154,21 +162,116 @@ The article variant uses Figma's 46px desktop gap around the main content and th
 
 ### Shared content source
 
-The scaffold directly imports front matter from `src/content/personal/site.md` using Astro's built-in Markdown support. All identity/footer copy, navigation labels, link destinations, and the scaffold title live there. Components receive values through props; they do not import this file or depend on a content schema. The file will gain schema validation with the personal collection in Phase 4.
+The scaffold retrieves `personal/site` through `getPublishedEntry()` and narrows its `kind` to `site`. The original `site.md` file is unchanged. All identity/footer copy, navigation labels, link destinations, and the scaffold title still live there. Components receive values through props; they do not import content or depend on a collection schema. A missing, draft, or incorrectly shaped site-settings entry stops the scaffold build.
 
 Figma contains labels but no hyperlink targets. GitHub points to the confirmed profile. LinkedIn and Email remain plain text until their public destinations are supplied; no placeholder URLs are used. Site-directory links point to the planned pages, and the RSS control points to `/rss.xml`; those destinations will be implemented in their scheduled phases. The Phase 3 scaffold is not a complete navigable site yet.
 
 The skip link is an accessibility addition. It becomes visible on keyboard focus and targets the focusable main landmark. It is outside `Header`, which still contains only the identity link.
 
+## Content collections and Markdown
+
+`src/content.config.ts` defines five native `glob()` loaders. Each reads `**/*.md` within its collection's directory. Astro validates front matter against the collection's Zod schema during content synchronization, which runs before checking and building. Unknown fields, missing required fields, and invalid values stop the build. See [Astro's content collection guide](https://docs.astro.build/en/guides/content-collections/).
+
+The pipeline is:
+
+```text
+Markdown in Git → glob loader → schema validation → typed collection entry
+                                                       ↓
+                                      public retrieval and draft filtering
+                                                       ↓
+                                      sorting/grouping or native render()
+                                                       ↓
+                                              caller's page/layout
+```
+
+Rendering is separate from retrieval. Astro's `render(entry)` returns a `<Content />` component and heading metadata. The Markdown description supplies the excerpt directly; the system does not generate excerpts from the body. Standard Markdown headings, emphasis, lists, links, inline code, and fenced code work through Astro's built-in renderer. Syntax highlighting is disabled so `prose.css` controls the code font and background.
+
+### Metadata contracts
+
+All four dated collections require nonempty `title` and `description` strings and a `date`. Their optional shared fields are `slug`, `tags` (defaults to `[]`), and `draft` (defaults to `false`).
+
+| Collection | Additional required fields | Additional optional fields |
+| --- | --- | --- |
+| `writings` | `category` | `updated` |
+| `notes` | `category` | `updated` |
+| `library` | `author`, `status`: `reading`, `finished`, or `to-read` | `publicationYear`: integer from 1 to 9999 |
+| `experiments` | `category`, `kind`: `exploration` or `project` | `sourceUrl`, `demoUrl`: HTTP(S) URLs |
+
+For a library entry, `date` is the date of the website entry; `publicationYear` describes the book.
+
+The `personal` collection has three schema variants:
+
+| Kind | Required metadata | Optional metadata |
+| --- | --- | --- |
+| `site` | Existing title, language, identity, skip-link label, and complete footer configuration | `slug`, `draft`; omitted `kind` defaults to `site`, preserving the current file |
+| `page` | `kind: page`, title, description | `slug`, `draft`, `updated` |
+| `now` | `kind: now`, title, description, updated date | `slug`, `draft` |
+
+Footer destinations accept root-relative paths, HTTP(S) URLs, or `mailto:` links. External labels without a destination remain valid, preserving the existing LinkedIn and Email placeholders. Navigation retains the two Figma groups.
+
+Write dates as quoted `YYYY-MM-DD` values for strict calendar validation. Valid native YAML dates are also accepted. Astro's YAML parser converts unquoted dates before schema validation and can normalize an impossible calendar date; quoting keeps the original value available for validation. Quoted dates become JavaScript `Date` objects at UTC midnight. Sorting and grouping use UTC consistently.
+
+```yaml
+---
+title: On belief and identity
+description: A short excerpt that invites the reader to explore.
+date: "2026-12-06"
+category: Philosophy
+tags:
+  - identity
+  - belief
+slug: on-belief-and-identity
+draft: true
+---
+```
+
+All five samples in this phase are drafts. Their text is validation material, not finished personal writing.
+
+### Identifiers and TypeScript
+
+Astro generates an entry's `id` from its path relative to its collection directory. An optional explicit `slug` overrides that ID. Set a slug when an identifier must survive file renames or moves. Slugs use lowercase words separated by hyphens and may include path segments. IDs are unique within a collection; the full identity is the pair `(collection, id)`. `prerenderConflictBehavior: 'error'` makes identifier collisions fail instead of silently replacing content.
+
+Astro generates the collection names and `CollectionEntry<'writings'>`-style types in `.astro/content.d.ts`. Editor completion and the public helpers use these schema-derived types, including actual `Date` objects and literal status/kind values. `npm run dev`, `npm run check`, and `npm run build` synchronize the types. Generated files stay out of Git.
+
+### Public content helpers
+
+`src/lib/content.ts` contains five small functions:
+
+| Function | Responsibility |
+| --- | --- |
+| `isPublished(entry)` | Shared `draft: false` publication policy. |
+| `getPublishedCollection(collection)` | Native `getCollection()` with the publication filter. |
+| `getPublishedEntry(collection, id)` | Native `getEntry()` returning `undefined` for missing or draft entries. |
+| `sortByDate(entries)` | A new array ordered newest first, with ID ordering for date ties. |
+| `groupByDate(entries, 'year' \| 'month')` | A chronological `Map` keyed by UTC year or `YYYY-MM`, containing sorted entries. |
+
+Public retrieval excludes drafts in development as well as production; there is no `includeDrafts` override. All future page generation, archive queries, RSS, and sitemap inputs must use these helpers. Raw Astro collection APIs still expose internal authoring data, so presentation code should use the public layer. Sorting/grouping accept the dated collections; personal settings and pages have a separate metadata shape.
+
+```ts
+import { getPublishedCollection, sortByDate, groupByDate } from './lib/content';
+
+const writings = await getPublishedCollection('writings');
+const chronological = sortByDate(writings);
+const years = groupByDate(writings, 'year');
+```
+
+The helpers do not import layouts, format display labels, generate routes, cache results, or implement related-content algorithms. A caller retrieves entries, then chooses how to present them.
+
+### Content validation tests
+
+`npm test` uses Node's built-in test runner and the installed Astro CLI. It creates temporary projects containing copies of the real configuration, schemas, helpers, and content. The test fixture lives outside application routes and is copied into those temporary projects for rendering. Each build runs in its own process and temporary files are removed afterward. No testing dependencies are installed.
+
+The suite checks required and invalid metadata across all five schemas, default fields, list and individual draft filtering, chronological order, stable ties, UTC groups and year boundaries, ID stability after renaming, duplicate-ID failures, native loader failures, and rendered Markdown. It also scans every emitted test artifact for a private draft marker. The application still generates only its original scaffold route.
+
 ## Agreed implementation decisions
 
 - Use static generation, strict TypeScript, plain CSS, and validated Markdown collections.
-- Keep editorial content in Markdown stored in Git. The scaffold title and shared site copy already come from Markdown; collection schemas will be added in Phase 4.
+- Keep editorial content in Markdown stored in Git, validated by the collection schemas.
 - Use standard Markdown that can be edited in VS Code or Obsidian, without Obsidian-specific syntax.
 - Follow Figma and self-host Lora, Inter, and IBM Plex Mono.
 - Use the reading layout for individual articles, notes, and experiments. Adapt articles to mobile using the established responsive rules.
 - Keep the 404 page minimal.
-- Exclude drafts from every production page, archive, feed, and other generated output when the content system is implemented.
+- Use the public content helpers for every page, archive, and feed so drafts remain excluded from production output.
 - Defer category-specific routes and automatic related-content algorithms.
 - Add abstractions and dependencies only when a current requirement justifies them.
 - Add RSS, SEO metadata, and the sitemap in their planned phase. Choose hosting and a domain during deployment.

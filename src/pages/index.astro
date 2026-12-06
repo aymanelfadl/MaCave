@@ -1,6 +1,12 @@
 ---
 import SiteLayout from '../layouts/SiteLayout.astro';
-import { frontmatter as site } from '../content/personal/site.md';
+import { getPublishedEntry } from '../lib/content';
+
+const entry = await getPublishedEntry('personal', 'site');
+if (!entry || entry.data.kind !== 'site') {
+  throw new Error('A published personal/site entry with site settings is required.');
+}
+const site = entry.data;
 ---
 
 <SiteLayout

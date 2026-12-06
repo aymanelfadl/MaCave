@@ -1,0 +1,124 @@
+---
+import assert from 'node:assert/strict';
+import { getCollection, getEntry, render } from 'astro:content';
+import { getPublishedCollection, getPublishedEntry, isPublished, sortByDate, groupByDate } from '../../src/lib/content';
+import { writingsSchema, notesSchema, librarySchema, experimentsSchema, personalSchema } from '../../src/content.config';
+
+// This fixture is copied into an isolated Astro project by content.test.mjs.
+const collectionNames = ['writings', 'notes', 'library', 'experiments', 'personal'] as const;
+const publishedIds = {
+  writings: ['alpha-writing', 'older-writing', 'published-writing'],
+  notes: ['published-note'],
+  library: ['published-book'],
+  experiments: ['published-experiment'],
+  personal: ['published-now', 'site'],
+};
+let publicationChecks = 0;
+for (const name of collectionNames) {
+  const all = await getCollection(name);
+  const published = await getPublishedCollection(name);
+  assert.deepEqual(published.map((entry) => entry.id).sort(), publishedIds[name]);
+  assert.ok(published.every(isPublished));
+  for (const entry of all.filter((entry) => entry.data.draft)) {
+    assert.equal(await getPublishedEntry(name, entry.id), undefined);
+    publicationChecks++;
+  }
+}
+assert.equal(publicationChecks, 5);
+assert.equal(await getPublishedEntry('writings', 'does-not-exist'), undefined);
+const site = await getPublishedEntry('personal', 'site');
+assert.ok(site && site.data.kind === 'site');
+assert.equal(site.data.identity.wordmark, 'aelfadl.');
+assert.equal(site.data.footer.externalLinks[1].href, undefined);
+assert.equal(site.data.draft, false);
+
+const writing = await getPublishedEntry('writings', 'published-writing');
+const note = await getPublishedEntry('notes', 'published-note');
+const book = await getPublishedEntry('library', 'published-book');
+const experiment = await getPublishedEntry('experiments', 'published-experiment');
+const now = await getPublishedEntry('personal', 'published-now');
+assert.ok(writing && note && book && experiment && now);
+assert.ok(now.data.kind === 'now');
+assert.ok(writing.data.date instanceof Date);
+assert.equal(writing.data.date.toISOString(), '2026-12-06T00:00:00.000Z');
+assert.equal(writing.data.description, 'A short excerpt that invites the reader to explore.');
+assert.equal(writing.id, 'published-writing');
+assert.ok(writing.filePath?.endsWith('stable-name.md') || writing.filePath?.endsWith('renamed-file.md'));
+
+const validations = [
+  { schema: writingsSchema, data: writing.data, required: ['title', 'description', 'date', 'category'] },
+  { schema: notesSchema, data: note.data, required: ['title', 'description', 'date', 'category'] },
+  { schema: librarySchema, data: book.data, required: ['title', 'description', 'date', 'author', 'status'] },
+  { schema: experimentsSchema, data: experiment.data, required: ['title', 'description', 'date', 'category', 'kind'] },
+  { schema: personalSchema, data: now.data, required: ['title', 'description', 'updated'] },
+];
+let schemaChecks = 0;
+for (const { schema, data, required } of validations) {
+  assert.equal(schema.safeParse(data).success, true);
+  for (const key of required) {
+    const missing = { ...data } as Record<string, unknown>;
+    delete missing[key];
+    assert.equal(schema.safeParse(missing).success, false, `Missing ${key} must fail`);
+    schemaChecks++;
+  }
+  for (const replacement of [
+    { title: '   ' }, { description: '' }, { draft: 'false' },
+    { slug: '../escape' }, { slug: 'Unstable ID' }, { typoField: true },
+  ]) {
+    assert.equal(schema.safeParse({ ...data, ...replacement }).success, false);
+    schemaChecks++;
+  }
+}
+for (const invalidDate of ['not-a-date', '2026-02-30', '2026-13-01', false, 0]) {
+  assert.equal(writingsSchema.safeParse({ ...writing.data, date: invalidDate }).success, false);
+  schemaChecks++;
+}
+assert.equal(librarySchema.safeParse({ ...book.data, status: 'unknown' }).success, false);
+assert.equal(librarySchema.safeParse({ ...book.data, publicationYear: '1859' }).success, false);
+assert.equal(experimentsSchema.safeParse({ ...experiment.data, kind: 'unknown' }).success, false);
+assert.equal(experimentsSchema.safeParse({ ...experiment.data, sourceUrl: 'javascript:alert(1)' }).success, false);
+assert.equal(personalSchema.safeParse({ ...site.data, identity: undefined }).success, false);
+assert.equal(personalSchema.safeParse({ ...site.data, footer: { ...site.data.footer, rss: { label: 'RSS', href: 'javascript:alert(1)' } } }).success, false);
+
+const defaults = { ...writing.data } as Record<string, unknown>;
+delete defaults.tags;
+delete defaults.draft;
+const defaulted = writingsSchema.parse(defaults);
+assert.deepEqual(defaulted.tags, []);
+assert.equal(defaulted.draft, false);
+
+const drafts = await getCollection('writings', (entry) => entry.data.draft);
+assert.equal(drafts.length, 1);
+assert.ok(await getEntry('writings', drafts[0].id));
+const unsorted = (await getPublishedCollection('writings')).reverse();
+const originalIds = unsorted.map((entry) => entry.id);
+const sorted = sortByDate(unsorted);
+assert.deepEqual(sorted.map((entry) => entry.id), ['alpha-writing', 'published-writing', 'older-writing']);
+assert.deepEqual(unsorted.map((entry) => entry.id), originalIds);
+assert.deepEqual([...groupByDate(unsorted, 'year')].map(([key, entries]) => [key, entries.map((entry) => entry.id)]), [
+  ['2026', ['alpha-writing', 'published-writing']], ['2025', ['older-writing']],
+]);
+assert.deepEqual([...groupByDate(unsorted, 'month')].map(([key, entries]) => [key, entries.map((entry) => entry.id)]), [
+  ['2026-12', ['alpha-writing', 'published-writing']], ['2025-12', ['older-writing']],
+]);
+assert.deepEqual(sortByDate([]), []);
+assert.equal(groupByDate([], 'year').size, 0);
+const boundaryEntries = [
+  { id: 'old', data: { date: new Date('2025-12-31T23:59:59Z') } },
+  { id: 'new', data: { date: new Date('2026-01-01T00:00:00Z') } },
+];
+assert.deepEqual([...groupByDate(boundaryEntries, 'year').keys()], ['2026', '2025']);
+
+const { Content, headings } = await render(writing);
+assert.ok(headings.some((heading) => heading.slug === 'a-question-to-examine'));
+const report = { schemaChecks, publicationChecks, sortedIds: sorted.map((entry) => entry.id), excerpt: writing.data.description };
+---
+
+<!doctype html>
+<html lang="en">
+  <head><meta charset="UTF-8" /><title>Content validation fixture</title></head>
+  <body>
+    <article><Content /></article>
+    <script id="validation-results" type="application/json" set:html={JSON.stringify(report)} />
+  </body>
+</html>

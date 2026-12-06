@@ -1,0 +1,118 @@
+import { defineCollection } from 'astro:content';
+import { glob } from 'astro/loaders';
+import { z } from 'astro/zod';
+
+const text = z.string().trim().min(1);
+const slug = z.string().regex(
+  /^[a-z0-9]+(?:-[a-z0-9]+)*(?:\/[a-z0-9]+(?:-[a-z0-9]+)*)*$/,
+  'Use lowercase words separated by hyphens, with optional path segments.',
+);
+const date = z.union([
+  z.date(),
+  z.iso.date().transform((value) => new Date(`${value}T00:00:00.000Z`)),
+]);
+const httpUrl = z.url().refine(
+  (value) => ['http:', 'https:'].includes(new URL(value).protocol),
+  'Use an HTTP(S) URL.',
+);
+const href = text.refine((value) => {
+  if (/^\/(?!\/)[^\s\\]*$/.test(value)) return true;
+  if (httpUrl.safeParse(value).success) return true;
+  try {
+    const url = new URL(value);
+    return url.protocol === 'mailto:' && z.email().safeParse(decodeURIComponent(url.pathname)).success;
+  } catch {
+    return false;
+  }
+}, 'Use a root-relative path, an HTTP(S) URL, or a mailto link.');
+
+const publicationFields = {
+  slug: slug.optional(),
+  draft: z.boolean().default(false),
+};
+const datedFields = {
+  ...publicationFields,
+  title: text,
+  description: text,
+  date,
+  tags: z.array(text).default([]),
+};
+
+export const writingsSchema = z.object({
+  ...datedFields,
+  category: text,
+  updated: date.optional(),
+}).strict();
+
+export const notesSchema = z.object({
+  ...datedFields,
+  category: text,
+  updated: date.optional(),
+}).strict();
+
+export const librarySchema = z.object({
+  ...datedFields,
+  author: text,
+  status: z.enum(['reading', 'finished', 'to-read']),
+  publicationYear: z.number().int().min(1).max(9999).optional(),
+}).strict();
+
+export const experimentsSchema = z.object({
+  ...datedFields,
+  category: text,
+  kind: z.enum(['exploration', 'project']),
+  sourceUrl: httpUrl.optional(),
+  demoUrl: httpUrl.optional(),
+}).strict();
+
+const link = z.object({ label: text, href }).strict();
+const siteSchema = z.object({
+  ...publicationFields,
+  kind: z.literal('site').default('site'),
+  title: text,
+  lang: text,
+  identity: z.object({ wordmark: text, homeHref: href }).strict(),
+  skipLinkLabel: text,
+  footer: z.object({
+    heading: text,
+    rss: link,
+    externalLinks: z.array(z.object({ label: text, href: href.optional() }).strict()),
+    copyright: text,
+    navigationLabel: text,
+    navigationGroups: z.array(z.array(link).min(1)).length(2),
+  }).strict(),
+}).strict();
+
+const personalPageFields = {
+  ...publicationFields,
+  title: text,
+  description: text,
+};
+export const personalSchema = z.discriminatedUnion('kind', [
+  siteSchema,
+  z.object({ ...personalPageFields, kind: z.literal('page'), updated: date.optional() }).strict(),
+  z.object({ ...personalPageFields, kind: z.literal('now'), updated: date }).strict(),
+]);
+
+const writings = defineCollection({
+  loader: glob({ pattern: '**/*.md', base: './src/content/writings' }),
+  schema: writingsSchema,
+});
+const notes = defineCollection({
+  loader: glob({ pattern: '**/*.md', base: './src/content/notes' }),
+  schema: notesSchema,
+});
+const library = defineCollection({
+  loader: glob({ pattern: '**/*.md', base: './src/content/library' }),
+  schema: librarySchema,
+});
+const experiments = defineCollection({
+  loader: glob({ pattern: '**/*.md', base: './src/content/experiments' }),
+  schema: experimentsSchema,
+});
+const personal = defineCollection({
+  loader: glob({ pattern: '**/*.md', base: './src/content/personal' }),
+  schema: personalSchema,
+});
+
+export const collections = { writings, notes, library, experiments, personal };

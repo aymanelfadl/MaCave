@@ -1,0 +1,49 @@
+import { getCollection, getEntry, type CollectionEntry, type CollectionKey } from 'astro:content';
+
+/** Public content uses this policy in every environment, including production builds. */
+export function isPublished(entry: { data: { draft: boolean } }): boolean {
+  return !entry.data.draft;
+}
+
+export async function getPublishedCollection<C extends CollectionKey>(
+  collection: C,
+): Promise<CollectionEntry<C>[]> {
+  return getCollection(collection, isPublished);
+}
+
+export async function getPublishedEntry<C extends CollectionKey>(
+  collection: C,
+  id: string,
+): Promise<CollectionEntry<C> | undefined> {
+  // Preserve C across Astro's conditional return type for a dynamic string ID.
+  const entry = await getEntry(collection, id) as CollectionEntry<C> | undefined;
+  return entry && isPublished(entry) ? entry : undefined;
+}
+
+interface DatedEntry {
+  id: string;
+  data: { date: Date };
+}
+
+/** Newest first, with a stable identifier order for entries sharing a date. */
+export function sortByDate<T extends DatedEntry>(entries: readonly T[]): T[] {
+  return [...entries].sort((a, b) => {
+    const difference = b.data.date.getTime() - a.data.date.getTime();
+    return difference || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+  });
+}
+
+/** UTC year or YYYY-MM groups, newest first, with sorted entries in every group. */
+export function groupByDate<T extends DatedEntry>(
+  entries: readonly T[],
+  period: 'year' | 'month',
+): Map<string, T[]> {
+  const groups = new Map<string, T[]>();
+  for (const entry of sortByDate(entries)) {
+    const key = entry.data.date.toISOString().slice(0, period === 'year' ? 4 : 7);
+    const group = groups.get(key);
+    if (group) group.push(entry);
+    else groups.set(key, [entry]);
+  }
+  return groups;
+}
