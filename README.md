@@ -6,7 +6,7 @@ The [Figma design](https://www.figma.com/design/oWVa0UPbF5Xu3guZEf9rRR) is the v
 
 ## Current scope
 
-Phases 1–9 establish Astro, strict TypeScript, Figma design foundations, shared layouts, five validated Markdown collections, and all six pages in the footer directory.
+Phases 1–10 establish Astro, strict TypeScript, Figma design foundations, shared layouts, five validated Markdown collections, and all six pages in the footer directory. The build also produces an RSS feed, search metadata, and a sitemap.
 
 The `/writings/`, `/library/`, `/notes/`, and `/experiments/` archives, their detail pages, and `/about/` and `/now/` are generated from Markdown during the build.
 
@@ -38,18 +38,19 @@ Astro prints the local development URL in the terminal.
 | --- | --- |
 | `package.json` | Project metadata, commands, Node requirement, and direct dependencies. |
 | `package-lock.json` | Exact resolved dependencies for reproducible installs; keep it in Git. |
-| `astro.config.mjs` | Selects static output, rejects identifier/route conflicts, and keeps code-block styling in CSS. Hosting and domain settings are deferred. |
+| `astro.config.mjs` | Selects static output, reads the optional `SITE_URL` origin, configures Markdown, and generates a sitemap after the build. |
 | `tsconfig.json` | Extends Astro's strict preset, includes generated Astro types, and excludes build output. |
 | `.nvmrc` | Selects Node.js 24 for nvm users. |
 | `.gitignore` | Excludes installed dependencies, generated output, logs, and local environment files. |
 
-There are three direct dependencies:
+There are four direct dependencies:
 
 - **Astro 7.4.14** builds pages into static HTML. Markdown support is included.
 - **TypeScript 6.0.3** supplies the type system and compiler used by development tools.
 - **@astrojs/check 0.9.12** checks both `.astro` and TypeScript files. Its supported TypeScript versions currently include 5 and 6, so this project uses 6.
+- **@astrojs/markdown-satteri 0.4.10** configures Astro's existing Markdown processor for keyboard access to code blocks.
 
-TypeScript and the checker are development dependencies. Astro's build alone does not check types, so the build command runs the checker first. See the [Astro TypeScript guide](https://docs.astro.build/en/guides/typescript/).
+TypeScript, the checker, and the Markdown processor configuration are used at build time. The build command runs the checker before generating static HTML. See the [Astro TypeScript guide](https://docs.astro.build/en/guides/typescript/).
 
 ## Directory structure
 
@@ -81,11 +82,16 @@ src/
 │   │   ├── index.astro      Explorations and longer projects.
 │   │   └── [...slug].astro  Experiment details and optional project links.
 │   ├── about.astro     About prose and contact link.
-│   └── now.astro       Current snapshot or empty state.
+│   ├── now.astro       Current snapshot or empty state.
+│   └── rss.xml.ts      RSS feed of published writings.
 ├── content.config.ts  Native collection loaders and validated front matter schemas.
+├── integrations/
+│   ├── code-block-focus.mjs Makes rendered code blocks keyboard-focusable.
+│   └── static-sitemap.mjs   Generates the sitemap from Astro's built pages.
 ├── lib/
 │   ├── content.ts       Public retrieval, draft filtering, sorting, grouping, reading-time estimate.
-│   └── writing-path.ts Builds article URLs from stable writing IDs.
+│   ├── writing-path.ts  Builds article URLs from stable writing IDs.
+│   └── xml.mjs          Escapes feed and sitemap text.
 ├── styles/
 │   ├── tokens.css      Semantic design variables and responsive overrides.
 │   ├── global.css      Font faces, document defaults, type roles, columns, and focus states.
@@ -107,6 +113,7 @@ src/
         └── now.md      Current snapshot, kept as a draft until publication.
 tests/
 ├── content.test.mjs    Native collection validation and Markdown rendering checks.
+├── distribution.test.mjs  RSS, sitemap, canonical URLs, and draft exclusion.
 ├── homepage.test.mjs   Populated, limited, all-draft, and empty homepage checks.
 ├── library.test.mjs    Reading groups, book notes, explicit references, and draft exclusion.
 ├── notes-experiments.test.mjs Notes and experiment archives, detail pages, and draft exclusion.
@@ -182,11 +189,11 @@ Reading page → ReadingLayout → SiteLayout
                                └── Footer
 ```
 
-`SiteLayout.astro` owns the HTML document, language, title, optional description, stylesheet import, skip link, and the header/main/footer landmarks. Its default slot receives page markup without prescribing the page's content. A named `head` slot accepts additional head elements when needed. On macOS, it uses grayscale font antialiasing to match Figma's text rendering; font weights remain 400.
+`SiteLayout.astro` owns the HTML document, language, page and sharing metadata, feed discovery, stylesheet import, skip link, and the header/main/footer landmarks. Its default slot receives page markup without prescribing the page's content. A named `head` slot accepts additional head elements when needed. On macOS, it uses grayscale font antialiasing to match Figma's text rendering.
 
 `Header.astro` receives the wordmark and home destination as props. It renders one home link and the Figma hairline, with no navigation menu. The layout selects the standard or reading column width.
 
-`Footer.astro` receives all visible copy and link groups as typed props. There is one DOM tree at every viewport width. A CSS grid changes from a single column to two columns using the shared breakpoint and token values. The site directory keeps the two Figma groups and can wrap them when enlarged text needs more room. Navigation uses lists and an accessible label; the current page receives `aria-current="page"`. Links remain in the same tab. The footer uses `--color-page`, matching the document background.
+`Footer.astro` receives all visible copy and link groups as typed props. There is one DOM tree at every viewport width. A CSS grid changes from a single column to two columns using the shared breakpoint and token values. The site directory keeps the two Figma groups and can wrap them when enlarged text needs more room. Navigation uses lists and an accessible label. The active page receives `aria-current="page"` and the active section on a detail page receives `aria-current="location"`. The footer uses `--color-page`, matching the document background.
 
 The footer follows [Figma desktop component 4:38](https://www.figma.com/design/oWVa0UPbF5Xu3guZEf9rRR?node-id=4-38) and [mobile component 4:57](https://www.figma.com/design/oWVa0UPbF5Xu3guZEf9rRR?node-id=4-57): 64px desktop insets, 40px mobile vertical insets with 26px horizontal gutters, 36px between mobile groups, 20px between subscription items, 48px between directory columns, and 14px between directory rows. These values are centralized in `tokens.css`, alongside the 24px RSS pill radius and 8px control padding. At the reference widths, the footer's content determines its 305px desktop and 405px mobile height; no fixed height is set.
 
@@ -198,7 +205,7 @@ The article variant uses Figma's 46px desktop gap around the main content and th
 
 Pages retrieve `personal/site` through `getSiteSettings()`. It supplies identity and footer copy, navigation labels, link destinations, and the site title. Layouts and components receive these values through props. A missing, draft, or incorrectly shaped site-settings entry stops the build.
 
-Figma contains labels but no hyperlink targets. GitHub points to the confirmed profile. LinkedIn and Email appear as plain text until their public destinations are supplied. All six footer directory links open their pages. The RSS link points to a feed scheduled for a later phase.
+The footer's GitHub, LinkedIn, and email links come from `personal/site.md`. The directory opens all six section pages, and the RSS link opens the feed at `/rss.xml`.
 
 The skip link is an accessibility addition. It becomes visible on keyboard focus and targets the focusable main landmark. It is outside `Header`, which still contains only the identity link.
 
@@ -248,7 +255,7 @@ The `personal` collection has ten schema variants:
 | `page` | `kind: page`, title, description | `slug`, `draft`, `updated` |
 | `now` | `kind: now`, title, description, updated date | `slug`, `draft` |
 
-Footer destinations accept root-relative paths, HTTP(S) URLs, or `mailto:` links. External labels without a destination remain valid, preserving the existing LinkedIn and Email placeholders. Navigation retains the two Figma groups.
+Footer destinations accept root-relative paths, HTTP(S) URLs, or `mailto:` links. External labels without a destination render as text. Navigation retains the two Figma groups.
 
 The homepage's `recentWritings` object requires `heading`, a nonnegative integer `limit`, `readingTimeLabel`, and an `archive` link containing `label` and `href`.
 
@@ -290,7 +297,7 @@ Astro generates the collection names and `CollectionEntry<'writings'>`-style typ
 | `groupByDate(entries, 'year' \| 'month')` | A chronological `Map` keyed by UTC year or `YYYY-MM`, containing sorted entries. |
 | `estimateReadingMinutes(body)` | Approximate reading time from Markdown source words at 200 words per minute, rounded up to at least one minute. |
 
-Public retrieval excludes drafts in development as well as production; there is no `includeDrafts` override. All future page generation, archive queries, RSS, and sitemap inputs must use these helpers. Raw Astro collection APIs still expose internal authoring data, so presentation code should use the public layer. Sorting/grouping accept the dated collections; personal settings and pages have a separate metadata shape.
+Public retrieval excludes drafts in development and production. Page generation, archives, and RSS use these helpers. The sitemap reads the paths Astro built. Raw Astro collection APIs expose authoring data, so pages and feeds use the public helpers. Sorting and grouping accept the dated collections. Personal settings and pages have a separate metadata shape.
 
 ```ts
 import { getPublishedCollection, sortByDate, groupByDate } from './lib/content';
@@ -356,9 +363,17 @@ Add individual Markdown files under `src/content/notes/` or `src/content/experim
 
 ## About and Now
 
-`src/content/personal/about.md` contains the About introduction, contact details, and Markdown body. Use `##` headings for sections. The contact link points to the existing public GitHub profile. Edit `contact.href` to use a different public destination.
+`src/content/personal/about.md` contains the About introduction, contact details, and Markdown body. Use `##` headings for sections. The contact link uses the supplied public email address. Edit `contact.href` to change the destination.
 
 `src/content/personal/now-page.md` contains the Now page's introduction, labels, and empty message. To publish an update, replace the sample in `src/content/personal/now.md`, set the quoted `updated` date, and set `draft: false`. A published snapshot supplies its own title and description, and Astro displays its `updated` date in UTC. Use `##` headings for topics and `---` after a section when you want a divider. If the snapshot is missing, empty, or a draft, `/now/` displays the introduction and empty message.
+
+## RSS, search metadata, and accessibility
+
+`/rss.xml` lists published writings newest first, with their Markdown descriptions, categories, and publication dates. Every HTML page advertises the feed in its document head. The build also writes `/sitemap.xml` from the generated page paths, including published details and excluding feed endpoints and error pages. Run `npm run build` and `npm run preview` to inspect both XML files through a local server. The sitemap follows the [Sitemaps protocol](https://www.sitemaps.org/protocol.html).
+
+Set `SITE_URL` to the public site origin when building for deployment, for example `SITE_URL=https://example.com npm run build`. Use an origin without a path, query, fragment, or credentials. This supplies the absolute URLs in the RSS feed, sitemap, canonical tags, and Open Graph metadata. Without it, the local build uses Astro's local origin for XML and omits canonical URLs. Titles and descriptions come from Markdown, and dated reading pages also provide article publication metadata. See [Astro's site URL documentation](https://docs.astro.build/en/reference/api-reference/#site).
+
+Markdown code blocks can be reached with Tab and scrolled with arrow keys when their lines overflow. The focusable block has an accessible name. The change happens during Markdown rendering, so no browser script is needed. See [MDN's guidance on keyboard access to scrolling content](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/overflow#accessibility).
 
 ## Agreed implementation decisions
 

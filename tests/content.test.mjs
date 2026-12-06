@@ -53,7 +53,7 @@ test('native collections validate metadata, filter drafts, sort, group, and rend
     assert.match(html, /<ul>[\s\S]*<li>/);
     assert.match(html, /<a href="\/writings\/">internal link<\/a>/);
     assert.match(html, /<code>inline code<\/code>/);
-    assert.match(html, /<pre><code class="language-ts">/);
+    assert.match(html, /<pre\b(?=[^>]*tabindex="0")(?=[^>]*aria-label="Code block")[^>]*><code class="language-ts">/);
     assert.ok(!html.includes('astro-code'));
     const report = JSON.parse(html.match(/<script[^>]*id="validation-results"[^>]*>(.*?)<\/script>/s)[1]);
     assert.ok(report.schemaChecks >= 50);

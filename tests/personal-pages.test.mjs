@@ -11,6 +11,8 @@ test('About renders Markdown and Now shows only its published snapshot', async (
     const snapshotPath = join(root, 'src/content/personal/now.md');
     const aboutOutput = join(root, 'dist/about/index.html');
     const nowOutput = join(root, 'dist/now/index.html');
+    const aboutSource = await readFile(aboutPath, 'utf8');
+    const originalContact = aboutSource.match(/^  href: (.+)$/m)[1];
     const draft = await readFile(snapshotPath, 'utf8');
     await writeFile(snapshotPath, `${draft}\nPRIVATE-NOW-SNAPSHOT\n`);
     await buildProject(root);
@@ -19,13 +21,13 @@ test('About renders Markdown and Now shows only its published snapshot', async (
     const emptyNow = await readFile(nowOutput, 'utf8');
     assert.match(about, /<title>About \| The Silent Observer<\/title>/);
     assert.match(about, /<h2 id="reading-and-questioning">Reading and questioning<\/h2>/);
-    assert.match(about, /href="https:\/\/github\.com\/aymanelfadl"[^>]*>Get in touch →<\/a>/);
+    assert.equal(about.match(/<a\b[^>]*href="([^"]+)"[^>]*>Get in touch →<\/a>/)?.[1], originalContact);
     assert.match(about, /href="\/about\/" aria-current="page"/);
     assert.match(emptyNow, /href="\/now\/" aria-current="page"/);
     assert.match(emptyNow, /No snapshot has been published yet\./);
     assert.doesNotMatch(emptyNow, /<time\b|PRIVATE-NOW-SNAPSHOT|A validation sample/);
 
-    await writeFile(aboutPath, (await readFile(aboutPath, 'utf8')).replace('https://github.com/aymanelfadl', 'mailto:author@example.test'));
+    await writeFile(aboutPath, aboutSource.replace(`href: ${originalContact}`, 'href: mailto:author@example.test'));
     await writeFile(snapshotPath, `---
 kind: now
 title: Now

@@ -14,7 +14,9 @@ footer:
     - label: GitHub
       href: https://github.com/aymanelfadl
     - label: LinkedIn
+      href: https://www.linkedin.com/in/ayman-elfadl/
     - label: Email
+      href: mailto:aymanelfadl16@gmail.com
   copyright: © 2026 aelfadl.
   navigationLabel: Site navigation
   navigationGroups:

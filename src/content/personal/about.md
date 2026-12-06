@@ -5,7 +5,7 @@ description: A little about the person behind this space.
 contact:
   description: If something here makes you think, I would be interested in hearing your perspective.
   label: Get in touch →
-  href: https://github.com/aymanelfadl
+  href: mailto:aymanelfadl16@gmail.com
 ---
 
 ## Learning

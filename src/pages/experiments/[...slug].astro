@@ -23,6 +23,7 @@ const [site, archive, { Content }] = await Promise.all([
 <ReadingLayout
   title={`${title} | ${site.title}`}
   description={description}
+  publishedAt={date}
   lang={site.lang}
   identity={site.identity}
   footer={site.footer}

@@ -6,6 +6,8 @@ import '../styles/global.css';
 export interface Props {
   title: string;
   description?: string;
+  publishedAt?: Date;
+  updatedAt?: Date;
   lang?: string;
   identity: Omit<HeaderProps, 'column'>;
   footer: FooterProps;
@@ -17,6 +19,8 @@ export interface Props {
 const {
   title,
   description,
+  publishedAt,
+  updatedAt,
   lang = 'en',
   identity,
   footer,
@@ -24,6 +28,8 @@ const {
   column = 'content',
   rhythm = 'standard',
 } = Astro.props;
+
+const canonical = Astro.site && new URL(Astro.url.pathname.replace(/\/?$/, '/'), Astro.site).href;
 ---
 
 <!doctype html>
@@ -33,6 +39,14 @@ const {
     <meta name="viewport" content="width=device-width" />
     <title>{title}</title>
     {description && <meta name="description" content={description} />}
+    <meta property="og:title" content={title} />
+    <meta property="og:type" content={publishedAt ? 'article' : 'website'} />
+    {description && <meta property="og:description" content={description} />}
+    {canonical && <link rel="canonical" href={canonical} />}
+    {canonical && <meta property="og:url" content={canonical} />}
+    {publishedAt && <meta property="article:published_time" content={publishedAt.toISOString()} />}
+    {publishedAt && updatedAt && <meta property="article:modified_time" content={updatedAt.toISOString()} />}
+    <link rel="alternate" type="application/rss+xml" title={footer.rss.label} href={footer.rss.href} />
     <slot name="head" />
   </head>
   <body class:list={['site-layout', { 'site-layout--article': rhythm === 'article' }]}>
@@ -69,6 +83,7 @@ const {
     z-index: 1;
     padding-block: var(--space-control-block);
     padding-inline: var(--space-inset);
+    max-inline-size: calc(100% - 2 * var(--page-gutter));
     background-color: var(--color-page);
     transform: translateY(calc(-100% - var(--space-inset) - var(--focus-ring-offset)));
   }

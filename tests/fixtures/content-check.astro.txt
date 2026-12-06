@@ -29,7 +29,7 @@ assert.equal(await getPublishedEntry('writings', 'does-not-exist'), undefined);
 const site = await getPublishedEntry('personal', 'site');
 assert.ok(site && site.data.kind === 'site');
 assert.equal(site.data.identity.wordmark, 'aelfadl.');
-assert.equal(site.data.footer.externalLinks[1].href, undefined);
+assert.equal(site.data.footer.externalLinks[0].label, 'GitHub');
 assert.equal(site.data.draft, false);
 const home = await getPublishedEntry('personal', 'home');
 assert.ok(home && home.data.kind === 'home');

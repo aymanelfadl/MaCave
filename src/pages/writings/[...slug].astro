@@ -19,7 +19,7 @@ export const getStaticPaths = (async () => {
 
 type Props = InferGetStaticPropsType<typeof getStaticPaths>;
 const { writing, previous, next } = Astro.props;
-const { title, description, category, date } = writing.data;
+const { title, description, category, date, updated } = writing.data;
 const [site, archive, { Content }] = await Promise.all([
   getSiteSettings(),
   getWritingsSettings(),
@@ -34,6 +34,8 @@ const published = new Intl.DateTimeFormat('en-US', {
 <ReadingLayout
   title={`${title} | ${site.title}`}
   description={description}
+  publishedAt={date}
+  updatedAt={updated}
   lang={site.lang}
   identity={site.identity}
   footer={site.footer}

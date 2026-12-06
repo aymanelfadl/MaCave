@@ -53,7 +53,7 @@ test('notes and experiments build grouped archives and detail pages from publish
     assert.match(experiments, /Engineering  \/  Project/);
     assert.match(project, /href="\/experiments\/"[^>]*>← Experiments<\/a>/);
     assert.match(project, /<strong>rendered experiment<\/strong>/);
-    assert.match(project, /<pre><code class="language-text">example output/);
+    assert.match(project, /<pre\b[^>]*><code class="language-text">example output/);
     assert.match(project, /href="https:\/\/example\.test\/source"[^>]*>Source code<\/a>/);
     assert.match(project, /href="https:\/\/example\.test\/demo"[^>]*>Live demo<\/a>/);
     assert.doesNotMatch(exploration, /aria-label="Experiment links"/);

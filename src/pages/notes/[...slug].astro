@@ -12,7 +12,7 @@ export const getStaticPaths = (async () => {
 
 type Props = InferGetStaticPropsType<typeof getStaticPaths>;
 const { note } = Astro.props;
-const { title, description, category, date } = note.data;
+const { title, description, category, date, updated } = note.data;
 const [site, archive, { Content }] = await Promise.all([
   getSiteSettings(),
   getNotesSettings(),
@@ -23,6 +23,8 @@ const [site, archive, { Content }] = await Promise.all([
 <ReadingLayout
   title={`${title} | ${site.title}`}
   description={description}
+  publishedAt={date}
+  updatedAt={updated}
   lang={site.lang}
   identity={site.identity}
   footer={site.footer}

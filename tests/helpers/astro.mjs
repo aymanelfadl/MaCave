@@ -23,11 +23,11 @@ export async function createTestProject(pageFixture) {
 }
 
 // Wait for the CLI to finish all loader work before removing a temporary project.
-export function buildProject(root) {
+export function buildProject(root, environment = {}) {
   return new Promise((resolve, reject) => {
     const child = spawn(process.execPath, [join(project, 'node_modules/astro/bin/astro.mjs'), 'build', '--root', root], {
       cwd: root,
-      env: { ...process.env, ASTRO_TELEMETRY_DISABLED: '1' },
+      env: { ...process.env, ASTRO_TELEMETRY_DISABLED: '1', ...environment },
       timeout: 30000,
     });
     let output = '';
