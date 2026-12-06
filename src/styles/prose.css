@@ -1,0 +1,47 @@
+.prose {
+  color: var(--color-text);
+  font-family: var(--font-reading);
+  font-size: var(--font-size-reading);
+  line-height: var(--line-height-reading);
+}
+
+.prose > * {
+  margin-block: 0;
+}
+
+.prose > * + * {
+  margin-block-start: var(--space-text);
+}
+
+.prose :where(ul, ol) {
+  padding-inline-start: var(--space-list-indent);
+}
+
+.prose :where(li > ul, li > ol) {
+  margin-block: 0;
+}
+
+.prose blockquote {
+  margin-inline: 0;
+}
+
+.prose code {
+  font-family: var(--font-meta);
+  font-size: var(--font-size-body);
+}
+
+.prose pre {
+  max-inline-size: 100%;
+  padding: var(--space-inset);
+  overflow-x: auto;
+  background-color: var(--color-surface);
+  font-family: var(--font-meta);
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+  white-space: pre;
+  overflow-wrap: normal;
+}
+
+.prose pre code {
+  font-size: inherit;
+}

@@ -1,0 +1,57 @@
+/* Source: Figma foundations 2:103, Home 2:22 / 2:52, Article 2:81. */
+:root {
+  --color-page: #171717;
+  --color-surface: #202020;
+  --color-text: #dcd9d0;
+  --color-text-secondary: #a5a39b;
+  --color-text-muted: #929087;
+  --color-separator: #303030;
+  --color-focus: var(--color-text);
+
+  --font-heading: 'Lora', Georgia, serif;
+  --font-reading: var(--font-heading);
+  --font-body: 'Inter', system-ui, sans-serif;
+  --font-meta: 'IBM Plex Mono', ui-monospace, monospace;
+  --font-weight-regular: 400;
+
+  --font-size-display: 2.375rem;
+  --line-height-display: calc(46 / 38);
+  --font-size-article-title: var(--font-size-display);
+  --line-height-article-title: var(--line-height-display);
+  --font-size-section: 1.75rem;
+  --line-height-section: calc(36 / 28);
+  --font-size-reading: 1.3125rem;
+  --line-height-reading: calc(34 / 21);
+  --font-size-body: 1.0625rem;
+  --line-height-body: calc(28 / 17);
+  --font-size-small: 0.875rem;
+  --line-height-small: calc(22 / 14);
+  --font-size-meta: 0.75rem;
+  --line-height-meta: calc(19 / 12);
+
+  --width-content: 42.5rem;
+  --width-reading: 40rem;
+  --page-gutter: 1.625rem;
+  --space-page-start: 1.75rem;
+  --space-section: 2.5rem;
+  --space-text: 1.375rem;
+  --space-inset: 1rem;
+  --space-list-indent: 1.5em;
+  --border-hairline: 1px;
+
+  /* Accessibility additions; Figma does not specify focus states. */
+  --focus-ring-width: 0.125rem;
+  --focus-ring-offset: 0.25rem;
+}
+
+/* Implementation breakpoint: 680px content + two 26px gutters fit below 48rem. */
+@media (min-width: 48rem) {
+  :root {
+    --font-size-display: 3.5rem;
+    --line-height-display: calc(66 / 56);
+    --font-size-article-title: 2.875rem;
+    --line-height-article-title: calc(56 / 46);
+    --space-page-start: 3rem;
+    --space-section: 3.5rem;
+  }
+}
