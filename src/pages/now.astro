@@ -1,0 +1,89 @@
+---
+import { render } from 'astro:content';
+import SiteLayout from '../layouts/SiteLayout.astro';
+import { getPublishedEntry, getSiteSettings } from '../lib/content';
+import '../styles/prose.css';
+
+const [site, pageEntry, snapshot] = await Promise.all([
+  getSiteSettings(),
+  getPublishedEntry('personal', 'now-page'),
+  getPublishedEntry('personal', 'now'),
+]);
+if (!pageEntry || pageEntry.data.kind !== 'now-page') {
+  throw new Error('A published personal/now-page entry with Now settings is required.');
+}
+const page = pageEntry.data;
+const now = snapshot?.data.kind === 'now' && snapshot.body?.trim() ? snapshot.data : undefined;
+const Content = snapshot && now ? (await render(snapshot)).Content : undefined;
+const title = now?.title ?? page.title;
+const description = now?.description ?? page.description;
+const dateFormat = new Intl.DateTimeFormat('en-US', {
+  month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC',
+});
+---
+
+<SiteLayout
+  title={`${title} | ${site.title}`}
+  description={description}
+  lang={site.lang}
+  identity={site.identity}
+  footer={site.footer}
+  skipLinkLabel={site.skipLinkLabel}
+>
+  <div class="now-page">
+    <header class="now-introduction">
+      <p class="type-meta">{page.eyebrow}</p>
+      <h1>{title}</h1>
+      <p class="type-body">{description}</p>
+    </header>
+
+    {now && Content ? (
+      <Fragment>
+        <p class="now-updated type-meta">
+          {page.updatedLabel} / <time datetime={now.updated.toISOString().slice(0, 10)}>{dateFormat.format(now.updated)}</time>
+        </p>
+        <div class="prose now-content"><Content /></div>
+        <p class="now-closing type-small">{page.closing}</p>
+      </Fragment>
+    ) : <p class="type-body">{page.emptyMessage}</p>}
+  </div>
+</SiteLayout>
+
+<style>
+  .now-page,
+  .now-introduction {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .now-page {
+    gap: var(--space-section);
+  }
+
+  .now-introduction {
+    gap: var(--space-introduction);
+  }
+
+  .now-updated {
+    text-transform: uppercase;
+  }
+
+  .now-content {
+    color: var(--color-text-secondary);
+    font-family: var(--font-body);
+    font-size: var(--font-size-body);
+    line-height: var(--line-height-body);
+  }
+
+  .now-content > :global(* + *) {
+    margin-block-start: var(--space-now-items);
+  }
+
+  .now-content > :global(h2:not(:first-child)) {
+    margin-block-start: var(--space-section);
+  }
+
+  .now-closing {
+    color: var(--color-text-muted);
+  }
+</style>

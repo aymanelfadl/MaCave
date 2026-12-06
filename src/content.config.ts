@@ -145,6 +145,19 @@ export const personalSchema = z.discriminatedUnion('kind', [
     closing: z.object({ title: text, description: text }).strict(),
     linkLabels: z.object({ navigation: text, source: text, demo: text }).strict(),
   }).strict(),
+  z.object({
+    ...personalPageFields,
+    kind: z.literal('about'),
+    contact: z.object({ description: text, label: text, href }).strict(),
+  }).strict(),
+  z.object({
+    ...personalPageFields,
+    kind: z.literal('now-page'),
+    eyebrow: text,
+    updatedLabel: text,
+    emptyMessage: text,
+    closing: text,
+  }).strict(),
   z.object({ ...personalPageFields, kind: z.literal('page'), updated: date.optional() }).strict(),
   z.object({ ...personalPageFields, kind: z.literal('now'), updated: date }).strict(),
 ]);

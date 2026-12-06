@@ -6,9 +6,9 @@ The [Figma design](https://www.figma.com/design/oWVa0UPbF5Xu3guZEf9rRR) is the v
 
 ## Current scope
 
-Phases 1–8 establish Astro, strict TypeScript, Figma design foundations, shared layouts, five validated Markdown collections, the homepage, and the content archives and detail pages.
+Phases 1–9 establish Astro, strict TypeScript, Figma design foundations, shared layouts, five validated Markdown collections, and all six pages in the footer directory.
 
-The `/writings/`, `/library/`, `/notes/`, and `/experiments/` archives and their detail pages are generated from published Markdown during the build.
+The `/writings/`, `/library/`, `/notes/`, and `/experiments/` archives, their detail pages, and `/about/` and `/now/` are generated from Markdown during the build.
 
 ## Local development
 
@@ -77,9 +77,11 @@ src/
 │   ├── notes/
 │   │   ├── index.astro      Notes grouped by month.
 │   │   └── [...slug].astro  Individual note pages.
-│   └── experiments/
-│       ├── index.astro      Explorations and longer projects.
-│       └── [...slug].astro  Experiment details and optional project links.
+│   ├── experiments/
+│   │   ├── index.astro      Explorations and longer projects.
+│   │   └── [...slug].astro  Experiment details and optional project links.
+│   ├── about.astro     About prose and contact link.
+│   └── now.astro       Current snapshot or empty state.
 ├── content.config.ts  Native collection loaders and validated front matter schemas.
 ├── lib/
 │   ├── content.ts       Public retrieval, draft filtering, sorting, grouping, reading-time estimate.
@@ -100,12 +102,15 @@ src/
         ├── library.md  Library copy, status labels, and book navigation labels.
         ├── notes.md    Notes archive copy and back link label.
         ├── experiments.md Experiment archive copy, group labels, and link labels.
-        └── now.md      Draft sample for the future Now page.
+        ├── about.md    About introduction, prose, and contact link.
+        ├── now-page.md Now introduction, labels, and empty message.
+        └── now.md      Current snapshot, kept as a draft until publication.
 tests/
 ├── content.test.mjs    Native collection validation and Markdown rendering checks.
 ├── homepage.test.mjs   Populated, limited, all-draft, and empty homepage checks.
 ├── library.test.mjs    Reading groups, book notes, explicit references, and draft exclusion.
 ├── notes-experiments.test.mjs Notes and experiment archives, detail pages, and draft exclusion.
+├── personal-pages.test.mjs About content and draft or published Now snapshots.
 ├── writings.test.mjs   Archive and article generation, navigation, and draft exclusion.
 ├── helpers/           Isolated Astro builds and temporary homepage fixture publication.
 └── fixtures/
@@ -193,7 +198,7 @@ The article variant uses Figma's 46px desktop gap around the main content and th
 
 Pages retrieve `personal/site` through `getSiteSettings()`. It supplies identity and footer copy, navigation labels, link destinations, and the site title. Layouts and components receive these values through props. A missing, draft, or incorrectly shaped site-settings entry stops the build.
 
-Figma contains labels but no hyperlink targets. GitHub points to the confirmed profile. LinkedIn and Email appear as plain text until their public destinations are supplied. Writings, Library, Notes, and Experiments link to their archives. About, Now, and `/rss.xml` are scheduled for later phases.
+Figma contains labels but no hyperlink targets. GitHub points to the confirmed profile. LinkedIn and Email appear as plain text until their public destinations are supplied. All six footer directory links open their pages. The RSS link points to a feed scheduled for a later phase.
 
 The skip link is an accessibility addition. It becomes visible on keyboard focus and targets the focusable main landmark. It is outside `Header`, which still contains only the identity link.
 
@@ -228,7 +233,7 @@ All four dated collections require nonempty `title` and `description` strings an
 
 For a library entry, `date` is the date of the website entry; `publicationYear` describes the book.
 
-The `personal` collection has eight schema variants:
+The `personal` collection has ten schema variants:
 
 | Kind | Required metadata | Optional metadata |
 | --- | --- | --- |
@@ -238,6 +243,8 @@ The `personal` collection has eight schema variants:
 | `library` | `kind: library`, title, description, `emptyMessage`, `statusLabels`, `readingNotesLabel`, and `bookLabels` | `slug`, `draft` |
 | `notes` | `kind: notes`, title, description, `emptyMessage`, and `backLabel` | `slug`, `draft` |
 | `experiments` | `kind: experiments`, title, description, `emptyMessage`, `backLabel`, `kindLabels`, `closing`, and `linkLabels` | `slug`, `draft` |
+| `about` | `kind: about`, title, description, and a `contact` object with description, label, and destination | `slug`, `draft` |
+| `now-page` | `kind: now-page`, title, description, eyebrow, `updatedLabel`, `emptyMessage`, and closing | `slug`, `draft` |
 | `page` | `kind: page`, title, description | `slug`, `draft`, `updated` |
 | `now` | `kind: now`, title, description, updated date | `slug`, `draft` |
 
@@ -346,6 +353,12 @@ Add writing IDs under the optional `relatedWritings` field in the book's front m
 `/notes/` groups published notes by UTC month, newest first. `/experiments/` groups published entries by their validated `kind`, with explorations first and longer projects second. Entries are newest first within each group. Both use `ArchiveLayout` and `ContentEntry` to match the Notes and Experiments Figma archives. A group is shown when it has published entries. Archive copy, back links, and the closing note on Experiments are managed in `personal/notes.md` and `personal/experiments.md`.
 
 Add individual Markdown files under `src/content/notes/` or `src/content/experiments/`. Astro generates `/notes/<id>/` and `/experiments/<id>/` from published entries. The shared reading layout renders the Markdown body and provides the narrow reading column. Experiment details show Source code and Live demo links when the validated `sourceUrl` and `demoUrl` fields are present.
+
+## About and Now
+
+`src/content/personal/about.md` contains the About introduction, contact details, and Markdown body. Use `##` headings for sections. The contact link points to the existing public GitHub profile. Edit `contact.href` to use a different public destination.
+
+`src/content/personal/now-page.md` contains the Now page's introduction, labels, and empty message. To publish an update, replace the sample in `src/content/personal/now.md`, set the quoted `updated` date, and set `draft: false`. A published snapshot supplies its own title and description, and Astro displays its `updated` date in UTC. Use `##` headings for topics and `---` after a section when you want a divider. If the snapshot is missing, empty, or a draft, `/now/` displays the introduction and empty message.
 
 ## Agreed implementation decisions
 

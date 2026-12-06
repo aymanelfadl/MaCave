@@ -56,6 +56,7 @@
   --space-entry-detail: var(--space-control-block);
   --space-list-items: 0.75rem;
   --space-editorial-items: 0.875rem; /* Figma archive groups and book sections. */
+  --space-now-items: 0.625rem; /* Figma Now sections 9:722 / 9:767. */
 
   /* Accessibility additions; Figma does not specify focus states. */
   --focus-ring-width: 0.125rem;
