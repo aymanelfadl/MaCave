@@ -90,6 +90,18 @@ const personalPageFields = {
 };
 export const personalSchema = z.discriminatedUnion('kind', [
   siteSchema,
+  z.object({
+    ...personalPageFields,
+    kind: z.literal('home'),
+    eyebrow: text,
+    closing: text,
+    recentWritings: z.object({
+      heading: text,
+      limit: z.number().int().nonnegative(),
+      readingTimeLabel: text,
+      archive: link,
+    }).strict(),
+  }).strict(),
   z.object({ ...personalPageFields, kind: z.literal('page'), updated: date.optional() }).strict(),
   z.object({ ...personalPageFields, kind: z.literal('now'), updated: date }).strict(),
 ]);

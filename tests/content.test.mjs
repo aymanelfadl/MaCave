@@ -1,27 +1,14 @@
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
 import { test } from 'node:test';
-import { cp, mkdir, mkdtemp, readFile, readdir, rename, rm, symlink, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { cp, readFile, readdir, rename, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { createTestProject, buildProject } from './helpers/astro.mjs';
 
-const project = fileURLToPath(new URL('../', import.meta.url));
 const privateMarker = 'DRAFT-CONTENT-MUST-NOT-SHIP';
 
 async function createProject() {
-  const root = await mkdtemp(join(tmpdir(), 'silent-observer-content-'));
+  const root = await createTestProject('tests/fixtures/content-check.astro.txt');
   try {
-    await mkdir(join(root, 'src/pages'), { recursive: true });
-    await mkdir(join(root, 'src/lib'), { recursive: true });
-    await symlink(join(project, 'node_modules'), join(root, 'node_modules'), 'dir');
-    await writeFile(join(root, 'package.json'), '{"type":"module"}\n');
-    await writeFile(join(root, 'astro.config.mjs'), `import config from ${JSON.stringify(pathToFileURL(join(project, 'astro.config.mjs')).href)};\nexport default { ...config, cacheDir: './.cache' };\n`);
-    await cp(join(project, 'src/content.config.ts'), join(root, 'src/content.config.ts'));
-    await cp(join(project, 'src/lib/content.ts'), join(root, 'src/lib/content.ts'));
-    await cp(join(project, 'src/content'), join(root, 'src/content'), { recursive: true });
-    await cp(join(project, 'tests/fixtures/content-check.astro.txt'), join(root, 'src/pages/index.astro'));
-
     const samples = [
       ['writings', 'on-belief-and-identity', 'stable-name', 'published-writing'],
       ['notes', 'shared-state', 'published-note', 'published-note'],
@@ -47,25 +34,6 @@ async function createProject() {
     await rm(root, { recursive: true, force: true });
     throw error;
   }
-}
-
-// A separate CLI process finishes all loader work before the fixture directory is removed.
-function buildProject(root) {
-  return new Promise((resolve, reject) => {
-    const child = spawn(process.execPath, [join(project, 'node_modules/astro/bin/astro.mjs'), 'build', '--root', root], {
-      cwd: root,
-      env: { ...process.env, ASTRO_TELEMETRY_DISABLED: '1' },
-      timeout: 30000,
-    });
-    let output = '';
-    child.stdout.on('data', (chunk) => { output += chunk; });
-    child.stderr.on('data', (chunk) => { output += chunk; });
-    child.on('error', reject);
-    child.on('close', (code) => {
-      if (code === 0) resolve();
-      else reject(new Error(output || `Astro exited with code ${code}`));
-    });
-  });
 }
 
 async function assertNoDraftOutput(directory) {

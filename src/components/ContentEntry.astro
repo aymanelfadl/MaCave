@@ -1,0 +1,39 @@
+---
+export interface Props {
+  title: string;
+  href: string;
+  excerpt: string;
+  metadata: string;
+}
+
+const { title, href, excerpt, metadata } = Astro.props;
+---
+
+<article class="content-entry">
+  <h3 class="type-section"><a href={href}>{title}</a></h3>
+  <p class="type-small">{excerpt}</p>
+  <p class="entry-metadata type-meta">{metadata}</p>
+  <hr aria-hidden="true" />
+</article>
+
+<style>
+  .content-entry {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-entry-detail);
+    padding-block: var(--space-inset);
+  }
+
+  .content-entry a {
+    text-decoration: none;
+  }
+
+  .content-entry a:hover {
+    text-decoration-line: underline;
+  }
+
+  .entry-metadata {
+    white-space: pre-wrap;
+    text-transform: uppercase;
+  }
+</style>

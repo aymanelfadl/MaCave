@@ -1,7 +1,7 @@
 ---
 import assert from 'node:assert/strict';
 import { getCollection, getEntry, render } from 'astro:content';
-import { getPublishedCollection, getPublishedEntry, isPublished, sortByDate, groupByDate } from '../../src/lib/content';
+import { getPublishedCollection, getPublishedEntry, isPublished, sortByDate, groupByDate, estimateReadingMinutes } from '../../src/lib/content';
 import { writingsSchema, notesSchema, librarySchema, experimentsSchema, personalSchema } from '../../src/content.config';
 
 // This fixture is copied into an isolated Astro project by content.test.mjs.
@@ -11,7 +11,7 @@ const publishedIds = {
   notes: ['published-note'],
   library: ['published-book'],
   experiments: ['published-experiment'],
-  personal: ['published-now', 'site'],
+  personal: ['home', 'published-now', 'site'],
 };
 let publicationChecks = 0;
 for (const name of collectionNames) {
@@ -31,6 +31,9 @@ assert.ok(site && site.data.kind === 'site');
 assert.equal(site.data.identity.wordmark, 'aelfadl.');
 assert.equal(site.data.footer.externalLinks[1].href, undefined);
 assert.equal(site.data.draft, false);
+const home = await getPublishedEntry('personal', 'home');
+assert.ok(home && home.data.kind === 'home');
+assert.equal(home.data.recentWritings.limit, 3);
 
 const writing = await getPublishedEntry('writings', 'published-writing');
 const note = await getPublishedEntry('notes', 'published-note');
@@ -51,6 +54,7 @@ const validations = [
   { schema: librarySchema, data: book.data, required: ['title', 'description', 'date', 'author', 'status'] },
   { schema: experimentsSchema, data: experiment.data, required: ['title', 'description', 'date', 'category', 'kind'] },
   { schema: personalSchema, data: now.data, required: ['title', 'description', 'updated'] },
+  { schema: personalSchema, data: home.data, required: ['title', 'description', 'eyebrow', 'closing', 'recentWritings'] },
 ];
 let schemaChecks = 0;
 for (const { schema, data, required } of validations) {
@@ -79,6 +83,15 @@ assert.equal(experimentsSchema.safeParse({ ...experiment.data, kind: 'unknown' }
 assert.equal(experimentsSchema.safeParse({ ...experiment.data, sourceUrl: 'javascript:alert(1)' }).success, false);
 assert.equal(personalSchema.safeParse({ ...site.data, identity: undefined }).success, false);
 assert.equal(personalSchema.safeParse({ ...site.data, footer: { ...site.data.footer, rss: { label: 'RSS', href: 'javascript:alert(1)' } } }).success, false);
+for (const limit of [-1, 1.5, '3', null]) {
+  assert.equal(personalSchema.safeParse({ ...home.data, recentWritings: { ...home.data.recentWritings, limit } }).success, false);
+}
+for (const key of ['heading', 'limit', 'readingTimeLabel', 'archive']) {
+  const recentWritings = { ...home.data.recentWritings } as Record<string, unknown>;
+  delete recentWritings[key];
+  assert.equal(personalSchema.safeParse({ ...home.data, recentWritings }).success, false);
+}
+assert.equal(personalSchema.safeParse({ ...home.data, recentWritings: { ...home.data.recentWritings, limit: 0 } }).success, true);
 
 const defaults = { ...writing.data } as Record<string, unknown>;
 delete defaults.tags;
@@ -108,6 +121,10 @@ const boundaryEntries = [
   { id: 'new', data: { date: new Date('2026-01-01T00:00:00Z') } },
 ];
 assert.deepEqual([...groupByDate(boundaryEntries, 'year').keys()], ['2026', '2025']);
+assert.equal(estimateReadingMinutes(undefined), 1);
+assert.equal(estimateReadingMinutes('   '), 1);
+assert.equal(estimateReadingMinutes('word '.repeat(200)), 1);
+assert.equal(estimateReadingMinutes('word '.repeat(201)), 2);
 
 const { Content, headings } = await render(writing);
 assert.ok(headings.some((heading) => heading.slug === 'a-question-to-examine'));

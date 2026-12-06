@@ -47,3 +47,9 @@ export function groupByDate<T extends DatedEntry>(
   }
   return groups;
 }
+
+/** Approximate reading time from Markdown source words, at 200 words per minute. */
+export function estimateReadingMinutes(body: string | undefined): number {
+  const words = body?.match(/\S+/gu)?.length ?? 0;
+  return Math.max(1, Math.ceil(words / 200));
+}

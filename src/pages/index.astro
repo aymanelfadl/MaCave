@@ -1,20 +1,102 @@
 ---
 import SiteLayout from '../layouts/SiteLayout.astro';
-import { getPublishedEntry } from '../lib/content';
+import ContentEntry from '../components/ContentEntry.astro';
+import { getPublishedEntry, getPublishedCollection, sortByDate, estimateReadingMinutes } from '../lib/content';
 
-const entry = await getPublishedEntry('personal', 'site');
-if (!entry || entry.data.kind !== 'site') {
+const [siteEntry, homeEntry, writings] = await Promise.all([
+  getPublishedEntry('personal', 'site'),
+  getPublishedEntry('personal', 'home'),
+  getPublishedCollection('writings'),
+]);
+if (!siteEntry || siteEntry.data.kind !== 'site') {
   throw new Error('A published personal/site entry with site settings is required.');
 }
-const site = entry.data;
+if (!homeEntry || homeEntry.data.kind !== 'home') {
+  throw new Error('A published personal/home entry with homepage content is required.');
+}
+const site = siteEntry.data;
+const home = homeEntry.data;
+const recentWritings = sortByDate(writings).slice(0, home.recentWritings.limit);
 ---
 
 <SiteLayout
   title={site.title}
+  description={home.description}
   lang={site.lang}
   identity={site.identity}
   footer={site.footer}
   skipLinkLabel={site.skipLinkLabel}
 >
-  <h1>{site.title}</h1>
+  <div class="homepage">
+    <section class="introduction" aria-labelledby="home-title">
+      <p class="type-meta">{home.eyebrow}</p>
+      <h1 id="home-title">{home.title}</h1>
+      <p class="type-body">{home.description}</p>
+      <p class="home-closing type-small">{home.closing}</p>
+    </section>
+
+    {
+      recentWritings.length > 0 && (
+        <section class="recent-writings" aria-labelledby="recent-writings-title">
+          <h2 id="recent-writings-title" class="type-meta">{home.recentWritings.heading}</h2>
+          <ul class="writings-list" role="list">
+            {recentWritings.map((writing) => (
+              <li>
+                <ContentEntry
+                  title={writing.data.title}
+                  href={`/writings/${writing.id}/`}
+                  excerpt={writing.data.description}
+                  metadata={`${writing.data.category}  /  ${estimateReadingMinutes(writing.body)} ${home.recentWritings.readingTimeLabel}`}
+                />
+              </li>
+            ))}
+          </ul>
+          <a class="all-writings type-small" href={home.recentWritings.archive.href}>
+            {home.recentWritings.archive.label}
+          </a>
+        </section>
+      )
+    }
+  </div>
 </SiteLayout>
+
+<style>
+  .homepage {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-section);
+  }
+
+  .introduction {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-text);
+  }
+
+  .home-closing {
+    color: var(--color-text-muted);
+  }
+
+  .recent-writings,
+  .writings-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-list-items);
+  }
+
+  .writings-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .all-writings {
+    inline-size: fit-content;
+    color: var(--color-text);
+    text-decoration: none;
+  }
+
+  .all-writings:hover {
+    text-decoration-line: underline;
+  }
+</style>

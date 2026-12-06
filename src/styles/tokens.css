@@ -52,6 +52,10 @@
   --radius-pill: 1.5rem;
   --footer-columns: minmax(0, 1fr);
 
+  /* Writing entry 8:184 and homepage list 2:33 / 2:62. */
+  --space-entry-detail: var(--space-control-block);
+  --space-list-items: 0.75rem;
+
   /* Accessibility additions; Figma does not specify focus states. */
   --focus-ring-width: 0.125rem;
   --focus-ring-offset: 0.25rem;
