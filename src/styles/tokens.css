@@ -39,6 +39,19 @@
   --space-list-indent: 1.5em;
   --border-hairline: 1px;
 
+  /* Identity and footer: Figma 2:23, 4:38, 4:57; book introduction: 9:316. */
+  --space-group: 1.25rem;
+  --space-control-block: 0.5rem;
+  --space-introduction: 1.125rem;
+  --space-article-layout: var(--space-section);
+  --space-footer-groups: 2.25rem;
+  --space-footer-block: var(--space-section);
+  --space-footer-inline: var(--page-gutter);
+  --space-directory-columns: 3rem;
+  --space-directory-rows: 0.875rem;
+  --radius-pill: 1.5rem;
+  --footer-columns: minmax(0, 1fr);
+
   /* Accessibility additions; Figma does not specify focus states. */
   --focus-ring-width: 0.125rem;
   --focus-ring-offset: 0.25rem;
@@ -53,5 +66,9 @@
     --line-height-article-title: calc(56 / 46);
     --space-page-start: 3rem;
     --space-section: 3.5rem;
+    --space-article-layout: 2.875rem;
+    --space-footer-block: 4rem;
+    --space-footer-inline: var(--space-footer-block);
+    --footer-columns: minmax(0, 1fr) auto;
   }
 }

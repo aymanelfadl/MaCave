@@ -1,0 +1,51 @@
+---
+import SiteLayout, { type Props as SiteLayoutProps } from './SiteLayout.astro';
+import '../styles/prose.css';
+
+export interface Props extends Omit<SiteLayoutProps, 'column' | 'rhythm'> {
+  variant?: 'article' | 'book';
+}
+
+const { variant = 'article', ...siteProps } = Astro.props;
+---
+
+<SiteLayout {...siteProps} column="reading" rhythm={variant === 'article' ? 'article' : 'standard'}>
+  <slot name="head" slot="head" />
+  <article class:list={['reading', { 'reading--book': variant === 'book' }]}>
+    {
+      Astro.slots.has('header') && (
+        <header class="reading-header">
+          <slot name="header" />
+        </header>
+      )
+    }
+    <div class="prose"><slot /></div>
+  </article>
+</SiteLayout>
+
+<style>
+  .reading {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-text);
+  }
+
+  .reading-header {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-text);
+  }
+
+  .reading:not(.reading--book) .reading-header :global(h1) {
+    font-size: var(--font-size-article-title);
+    line-height: var(--line-height-article-title);
+  }
+
+  .reading--book {
+    gap: var(--space-section);
+  }
+
+  .reading--book .reading-header {
+    gap: var(--space-introduction);
+  }
+</style>

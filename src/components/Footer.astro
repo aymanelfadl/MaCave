@@ -1,0 +1,118 @@
+---
+interface Link {
+  label: string;
+  href: string;
+}
+
+export interface Props {
+  heading: string;
+  rss: Link;
+  externalLinks: { label: string; href?: string }[];
+  copyright: string;
+  navigationLabel: string;
+  navigationGroups: Link[][];
+}
+
+const { heading, rss, externalLinks, copyright, navigationLabel, navigationGroups } = Astro.props;
+const currentPath = Astro.url.pathname.replace(/\/$/, '') || '/';
+---
+
+<footer class="site-footer">
+  <div class="subscription">
+    <h2 class="type-section">{heading}</h2>
+    <a class="rss-link type-small" href={rss.href}>{rss.label}</a>
+    <ul class="external-links type-small" role="list">
+      {
+        externalLinks.map(({ label, href }) => (
+          <li>{href ? <a href={href}>{label}</a> : <span>{label}</span>}</li>
+        ))
+      }
+    </ul>
+    <p class="type-meta">{copyright}</p>
+  </div>
+
+  <nav class="directory type-body" aria-label={navigationLabel}>
+    {
+      navigationGroups.map((links) => (
+        <ul role="list">
+          {links.map(({ label, href }) => (
+            <li>
+              <a
+                href={href}
+                aria-current={(href.replace(/\/$/, '') || '/') === currentPath ? 'page' : undefined}
+              >
+                {label}
+              </a>
+            </li>
+          ))}
+        </ul>
+      ))
+    }
+  </nav>
+</footer>
+
+<style>
+  .site-footer {
+    display: grid;
+    grid-template-columns: var(--footer-columns);
+    align-items: start;
+    gap: var(--space-footer-groups);
+    padding-block: var(--space-footer-block);
+    padding-inline: var(--space-footer-inline);
+    background-color: var(--color-page);
+  }
+
+  .subscription {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-group);
+    min-inline-size: 0;
+  }
+
+  .site-footer ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .site-footer a {
+    text-decoration: none;
+  }
+
+  .site-footer a:hover {
+    text-decoration-line: underline;
+  }
+
+  .rss-link {
+    max-inline-size: 100%;
+    padding-block: var(--space-control-block);
+    padding-inline: var(--space-inset);
+    border: var(--border-hairline) solid var(--color-text-muted);
+    border-radius: var(--radius-pill);
+    color: var(--color-text);
+  }
+
+  .external-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-group);
+    max-inline-size: 100%;
+  }
+
+  .directory {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-directory-columns);
+    justify-self: start;
+    max-inline-size: 100%;
+  }
+
+  .directory ul {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-directory-rows);
+    min-inline-size: 0;
+    max-inline-size: 100%;
+  }
+</style>

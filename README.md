@@ -6,9 +6,9 @@ The [Figma design](https://www.figma.com/design/oWVa0UPbF5Xu3guZEf9rRR) is the v
 
 ## Current scope
 
-Phases 1 and 2 establish Astro, strict TypeScript, the project directories, Figma design tokens, self-hosted fonts, and responsive typography. The index remains a minimal scaffold with foundation styles applied; the homepage will be implemented in Phase 5.
+Phases 1–3 establish Astro, strict TypeScript, Figma design tokens, self-hosted fonts, responsive typography, shared layouts, the identity header, and the footer. The index remains a minimal scaffold using the shared layout; the homepage will be implemented in Phase 5.
 
-Shared components and layouts come in Phase 3. Markdown collection schemas come in Phase 4.
+Markdown collection schemas come in Phase 4.
 
 ## Local development
 
@@ -56,10 +56,14 @@ TypeScript and the checker are development dependencies. Astro's build alone doe
 public/
 └── fonts/              Local WOFF2 fonts, original licenses, and source documentation.
 src/
-├── components/         Shared Astro components, added when needed.
-├── layouts/            Shared page and reading layouts, added in Phase 3.
+├── components/
+│   ├── Header.astro    Identity wordmark and hairline.
+│   └── Footer.astro    One responsive subscription/contact and navigation footer.
+├── layouts/
+│   ├── SiteLayout.astro     Shared HTML document, landmarks, and default content slot.
+│   └── ReadingLayout.astro  Narrow reading column, intro slot, and prose slot.
 ├── pages/
-│   └── index.astro     Minimal scaffold importing the shared styles.
+│   └── index.astro     Minimal scaffold passing Markdown-backed props to SiteLayout.
 ├── styles/
 │   ├── tokens.css      Semantic design variables and responsive overrides.
 │   ├── global.css      Font faces, document defaults, type roles, columns, and focus states.
@@ -69,7 +73,8 @@ src/
     ├── notes/          Short notes.
     ├── library/        Book metadata and reading journals.
     ├── experiments/    Experiments and longer projects.
-    └── personal/       Personal pages and shared editorial copy.
+    └── personal/
+        └── site.md     Shared identity, footer copy, links, and accessibility labels.
 ```
 
 Empty source directories contain `.gitkeep` placeholders so Git can preserve the initial structure. Remove a placeholder when the directory gains its first real file. `src/content.config.ts` will be added with the schemas in Phase 4; the directories are not active collections yet.
@@ -107,7 +112,7 @@ The mobile article title adapts the existing mobile display style because Figma 
 
 ### Responsive strategy
 
-The `.content-column` class centers content up to 680px. `.reading-column` narrows it to 640px. Both retain 26px minimum side gutters and shrink with the viewport. Components will use these foundations in Phase 3.
+The `.content-column` class centers content up to 680px. `.reading-column` narrows it to 640px. Both retain 26px minimum side gutters and shrink with the viewport. Shared layouts use these same classes for the identity header and the main content.
 
 One mobile-first breakpoint at `48rem` (768px with the default font size) switches to the desktop type and spacing. This breakpoint is an implementation decision: the 680px content column plus two 26px gutters needs 732px, so it fits before the desktop styles activate. The media query is centralized in `tokens.css`; native CSS custom properties cannot be used as media query thresholds.
 
@@ -119,10 +124,46 @@ Links retain their native underline. Keyboard focus uses a 2px outline with a 4p
 
 On the page background, primary, secondary, and muted text have calculated contrast ratios of approximately 12.7:1, 7.1:1, and 5.6:1. These text colors also exceed 4.5:1 on the secondary surface. The low-contrast separator color is used only for decorative hairlines.
 
+## Shared layouts and components
+
+```text
+Standard page → SiteLayout
+                 ├── Header
+                 ├── main → default slot
+                 └── Footer
+
+Reading page → ReadingLayout → SiteLayout
+                               ├── Header
+                               ├── main → article
+                               │           ├── named "header" slot (optional)
+                               │           └── .prose → default slot
+                               └── Footer
+```
+
+`SiteLayout.astro` owns the HTML document, language, title, optional description, stylesheet import, skip link, and the header/main/footer landmarks. Its default slot receives page markup without prescribing the page's content. A named `head` slot accepts additional head elements when needed. On macOS, it uses grayscale font antialiasing to match Figma's text rendering; font weights remain 400.
+
+`Header.astro` receives the wordmark and home destination as props. It renders one home link and the Figma hairline, with no navigation menu. The layout selects the standard or reading column width.
+
+`Footer.astro` receives all visible copy and link groups as typed props. There is one DOM tree at every viewport width. A CSS grid changes from a single column to two columns using the shared breakpoint and token values. The site directory keeps the two Figma groups and can wrap them when enlarged text needs more room. Navigation uses lists and an accessible label; the current page receives `aria-current="page"`. Links remain in the same tab. The footer uses `--color-page`, matching the document background.
+
+The footer follows [Figma desktop component 4:38](https://www.figma.com/design/oWVa0UPbF5Xu3guZEf9rRR?node-id=4-38) and [mobile component 4:57](https://www.figma.com/design/oWVa0UPbF5Xu3guZEf9rRR?node-id=4-57): 64px desktop insets, 40px mobile vertical insets with 26px horizontal gutters, 36px between mobile groups, 20px between subscription items, 48px between directory columns, and 14px between directory rows. These values are centralized in `tokens.css`, alongside the 24px RSS pill radius and 8px control padding. At the reference widths, the footer's content determines its 305px desktop and 405px mobile height; no fixed height is set.
+
+`ReadingLayout.astro` wraps `SiteLayout`, using the 640px column for both identity and content. It accepts the same site props and an `article` (default) or `book` variant. The optional `header` slot sits outside the prose wrapper, so a caller can provide its own title and introductory metadata. The default slot becomes the reading body. The `head` slot is forwarded to `SiteLayout`.
+
+The article variant uses Figma's 46px desktop gap around the main content and the 46 / 56px article title style. The book variant keeps the standard 56px desktop section gap and display title. Both use the established mobile sizes and spacing. These layouts do not query content collections or generate article/book pages.
+
+### Shared content source
+
+The scaffold directly imports front matter from `src/content/personal/site.md` using Astro's built-in Markdown support. All identity/footer copy, navigation labels, link destinations, and the scaffold title live there. Components receive values through props; they do not import this file or depend on a content schema. The file will gain schema validation with the personal collection in Phase 4.
+
+Figma contains labels but no hyperlink targets. GitHub points to the confirmed profile. LinkedIn and Email remain plain text until their public destinations are supplied; no placeholder URLs are used. Site-directory links point to the planned pages, and the RSS control points to `/rss.xml`; those destinations will be implemented in their scheduled phases. The Phase 3 scaffold is not a complete navigable site yet.
+
+The skip link is an accessibility addition. It becomes visible on keyboard focus and targets the focusable main landmark. It is outside `Header`, which still contains only the identity link.
+
 ## Agreed implementation decisions
 
 - Use static generation, strict TypeScript, plain CSS, and validated Markdown collections.
-- Keep editorial content in Markdown stored in Git. The scaffold title will move into the content system when it is introduced.
+- Keep editorial content in Markdown stored in Git. The scaffold title and shared site copy already come from Markdown; collection schemas will be added in Phase 4.
 - Use standard Markdown that can be edited in VS Code or Obsidian, without Obsidian-specific syntax.
 - Follow Figma and self-host Lora, Inter, and IBM Plex Mono.
 - Use the reading layout for individual articles, notes, and experiments. Adapt articles to mobile using the established responsive rules.

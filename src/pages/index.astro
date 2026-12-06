@@ -1,18 +1,14 @@
 ---
-import '../styles/global.css';
-import '../styles/prose.css';
+import SiteLayout from '../layouts/SiteLayout.astro';
+import { frontmatter as site } from '../content/personal/site.md';
 ---
 
-<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width" />
-    <title>The Silent Observer</title>
-  </head>
-  <body>
-    <main class="content-column">
-      <h1>The Silent Observer</h1>
-    </main>
-  </body>
-</html>
+<SiteLayout
+  title={site.title}
+  lang={site.lang}
+  identity={site.identity}
+  footer={site.footer}
+  skipLinkLabel={site.skipLinkLabel}
+>
+  <h1>{site.title}</h1>
+</SiteLayout>

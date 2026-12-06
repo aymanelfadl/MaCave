@@ -1,0 +1,79 @@
+---
+import Header, { type Props as HeaderProps } from '../components/Header.astro';
+import Footer, { type Props as FooterProps } from '../components/Footer.astro';
+import '../styles/global.css';
+
+export interface Props {
+  title: string;
+  description?: string;
+  lang?: string;
+  identity: Omit<HeaderProps, 'column'>;
+  footer: FooterProps;
+  skipLinkLabel: string;
+  column?: HeaderProps['column'];
+  rhythm?: 'standard' | 'article';
+}
+
+const {
+  title,
+  description,
+  lang = 'en',
+  identity,
+  footer,
+  skipLinkLabel,
+  column = 'content',
+  rhythm = 'standard',
+} = Astro.props;
+---
+
+<!doctype html>
+<html lang={lang}>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width" />
+    <title>{title}</title>
+    {description && <meta name="description" content={description} />}
+    <slot name="head" />
+  </head>
+  <body class:list={['site-layout', { 'site-layout--article': rhythm === 'article' }]}>
+    <a class="skip-link" href="#main-content">{skipLinkLabel}</a>
+    <Header {...identity} column={column} />
+    <main
+      id="main-content"
+      class={column === 'reading' ? 'reading-column' : 'content-column'}
+      tabindex="-1"
+    >
+      <slot />
+    </main>
+    <Footer {...footer} />
+  </body>
+</html>
+
+<style>
+  .site-layout {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-section);
+    /* Match Figma's grayscale text rendering on macOS. */
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .site-layout--article {
+    gap: var(--space-article-layout);
+  }
+
+  .skip-link {
+    position: absolute;
+    inset-block-start: var(--space-inset);
+    inset-inline-start: var(--page-gutter);
+    z-index: 1;
+    padding-block: var(--space-control-block);
+    padding-inline: var(--space-inset);
+    background-color: var(--color-page);
+    transform: translateY(calc(-100% - var(--space-inset) - var(--focus-ring-offset)));
+  }
+
+  .skip-link:focus {
+    transform: none;
+  }
+</style>

@@ -1,0 +1,31 @@
+---
+export interface Props {
+  wordmark: string;
+  homeHref: string;
+  column?: 'content' | 'reading';
+}
+
+const { wordmark, homeHref, column = 'content' } = Astro.props;
+---
+
+<header class:list={['site-header', column === 'reading' ? 'reading-column' : 'content-column']}>
+  <a class="wordmark type-section" href={homeHref}>{wordmark}</a>
+</header>
+
+<style>
+  .site-header {
+    padding-block-end: var(--space-group);
+    border-block-end: var(--border-hairline) solid var(--color-separator);
+  }
+
+  .wordmark {
+    display: block;
+    inline-size: fit-content;
+    max-inline-size: 100%;
+    text-decoration: none;
+  }
+
+  .wordmark:hover {
+    text-decoration-line: underline;
+  }
+</style>
