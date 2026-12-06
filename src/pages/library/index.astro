@@ -1,0 +1,92 @@
+---
+import ContentEntry from '../../components/ContentEntry.astro';
+import SiteLayout from '../../layouts/SiteLayout.astro';
+import { getLibrarySettings, getPublishedCollection, getSiteSettings, sortByDate } from '../../lib/content';
+
+const [site, library, publishedBooks] = await Promise.all([
+  getSiteSettings(),
+  getLibrarySettings(),
+  getPublishedCollection('library'),
+]);
+const books = sortByDate(publishedBooks);
+const groups = (['reading', 'finished', 'to-read'] as const)
+  .map(status => ({ status, books: books.filter(book => book.data.status === status) }))
+  .filter(group => group.books.length > 0);
+---
+
+<SiteLayout
+  title={`${library.title} | ${site.title}`}
+  description={library.description}
+  lang={site.lang}
+  identity={site.identity}
+  footer={site.footer}
+  skipLinkLabel={site.skipLinkLabel}
+>
+  <div class="library-archive">
+    <header class="library-introduction">
+      <h1>{library.title}</h1>
+      <p class="type-body">{library.description}</p>
+    </header>
+
+    {books.length === 0 && <p class="type-body">{library.emptyMessage}</p>}
+
+    {groups.map(({ status, books }) => (
+      <section class="library-group" aria-labelledby={`library-${status}`}>
+        <h2 class="type-meta" id={`library-${status}`}>{library.statusLabels[status]}</h2>
+        <ul class="book-list" role="list">
+          {books.map(({ id, data, body }) => {
+            const href = `/library/${id.split('/').map(encodeURIComponent).join('/')}/`;
+            return (
+              <li>
+                <ContentEntry
+                  title={data.title}
+                  href={href}
+                  excerpt={data.description}
+                  metadata={data.author}
+                  metadataLink={body?.trim() ? {
+                    href: `${href}#reading-notes`,
+                    label: library.readingNotesLabel,
+                    accessibleLabel: `${library.readingNotesLabel} ${data.title}`,
+                  } : undefined}
+                />
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+    ))}
+  </div>
+</SiteLayout>
+
+<style>
+  .library-archive,
+  .library-introduction,
+  .library-group,
+  .book-list {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .library-archive {
+    gap: var(--space-section);
+  }
+
+  .library-introduction {
+    gap: var(--space-introduction);
+  }
+
+  .library-group,
+  .book-list {
+    gap: var(--space-editorial-items);
+  }
+
+  .library-group h2 {
+    text-transform: uppercase;
+  }
+
+  .book-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+</style>

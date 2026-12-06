@@ -1,0 +1,103 @@
+---
+import type { GetStaticPaths, InferGetStaticPropsType } from 'astro';
+import { render } from 'astro:content';
+import ContentEntry from '../../components/ContentEntry.astro';
+import ReadingLayout from '../../layouts/ReadingLayout.astro';
+import { getLibrarySettings, getPublishedCollection, getPublishedEntry, getSiteSettings } from '../../lib/content';
+import { writingPath } from '../../lib/writing-path';
+
+export const getStaticPaths = (async () => {
+  const books = await getPublishedCollection('library');
+  return books.map(book => ({ params: { slug: book.id }, props: { book } }));
+}) satisfies GetStaticPaths;
+
+type Props = InferGetStaticPropsType<typeof getStaticPaths>;
+const { book } = Astro.props;
+const { title, description, author, publicationYear, status, relatedWritings } = book.data;
+const hasNotes = Boolean(book.body?.trim());
+const [site, library, { Content, headings }, linkedWritings] = await Promise.all([
+  getSiteSettings(),
+  getLibrarySettings(),
+  render(book),
+  Promise.all([...new Set(relatedWritings)].map(id => getPublishedEntry('writings', id))),
+]);
+const related = linkedWritings.filter(writing => writing !== undefined);
+const hasNotesHeading = headings.some(heading => heading.slug === 'reading-notes');
+---
+
+<ReadingLayout
+  variant="book"
+  bodyId={hasNotes && !hasNotesHeading ? 'reading-notes' : undefined}
+  title={`${title} | ${site.title}`}
+  description={description}
+  lang={site.lang}
+  identity={site.identity}
+  footer={site.footer}
+  skipLinkLabel={site.skipLinkLabel}
+>
+  <Fragment slot="header">
+    <a class="book-back type-small" href="/library/">{library.bookLabels.back}</a>
+    <h1>{title}</h1>
+    <p class="type-body">{author}{publicationYear !== undefined && ` · ${publicationYear}`}</p>
+    <p class="book-status type-meta">{hasNotes && `${library.bookLabels.journal}  /  `}{library.statusLabels[status]}</p>
+    <p class="type-body">{description}</p>
+    <hr aria-hidden="true" />
+  </Fragment>
+
+  {hasNotes && <Content />}
+
+  <Fragment slot="footer">
+    {related.length > 0 && (
+      <section class="related-writing" aria-labelledby="related-writing-title">
+        <h2 id="related-writing-title" class="type-meta">{library.bookLabels.relatedWriting}</h2>
+        <ul role="list">
+          {related.map(({ id, data }) => (
+            <li>
+              <ContentEntry
+                title={data.title}
+                href={writingPath(id)}
+                excerpt={data.description}
+                metadata={data.category}
+              />
+            </li>
+          ))}
+        </ul>
+      </section>
+    )}
+  </Fragment>
+</ReadingLayout>
+
+<style>
+  .book-back {
+    align-self: flex-start;
+    max-inline-size: 100%;
+    color: var(--color-text-secondary);
+    text-decoration: none;
+  }
+
+  .book-back:hover {
+    text-decoration-line: underline;
+  }
+
+  .book-status {
+    white-space: pre-wrap;
+    text-transform: uppercase;
+  }
+
+  .related-writing,
+  .related-writing ul {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-editorial-items);
+  }
+
+  .related-writing h2 {
+    text-transform: uppercase;
+  }
+
+  .related-writing ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+</style>

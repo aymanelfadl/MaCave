@@ -4,9 +4,10 @@ import '../styles/prose.css';
 
 export interface Props extends Omit<SiteLayoutProps, 'column' | 'rhythm'> {
   variant?: 'article' | 'book';
+  bodyId?: string;
 }
 
-const { variant = 'article', ...siteProps } = Astro.props;
+const { variant = 'article', bodyId, ...siteProps } = Astro.props;
 ---
 
 <SiteLayout {...siteProps} column="reading" rhythm={variant === 'article' ? 'article' : 'standard'}>
@@ -19,7 +20,7 @@ const { variant = 'article', ...siteProps } = Astro.props;
         </header>
       )
     }
-    <div class="prose"><slot /></div>
+    <div class="prose" id={bodyId} tabindex={bodyId ? -1 : undefined}><slot /></div>
     <slot name="footer" />
   </article>
 </SiteLayout>
@@ -48,5 +49,9 @@ const { variant = 'article', ...siteProps } = Astro.props;
 
   .reading--book .reading-header {
     gap: var(--space-introduction);
+  }
+
+  .reading--book .prose:empty {
+    display: none;
   }
 </style>

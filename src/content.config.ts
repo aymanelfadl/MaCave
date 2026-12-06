@@ -50,11 +50,14 @@ export const notesSchema = z.object({
   updated: date.optional(),
 }).strict();
 
+const readingStatus = z.enum(['reading', 'finished', 'to-read']);
+
 export const librarySchema = z.object({
   ...datedFields,
   author: text,
-  status: z.enum(['reading', 'finished', 'to-read']),
+  status: readingStatus,
   publicationYear: z.number().int().min(1).max(9999).optional(),
+  relatedWritings: z.array(text).default([]),
 }).strict();
 
 export const experimentsSchema = z.object({
@@ -111,6 +114,18 @@ export const personalSchema = z.discriminatedUnion('kind', [
       backLabel: text,
       previousLabel: text,
       nextLabel: text,
+    }).strict(),
+  }).strict(),
+  z.object({
+    ...personalPageFields,
+    kind: z.literal('library'),
+    emptyMessage: text,
+    statusLabels: z.record(readingStatus, text),
+    readingNotesLabel: text,
+    bookLabels: z.object({
+      back: text,
+      journal: text,
+      relatedWriting: text,
     }).strict(),
   }).strict(),
   z.object({ ...personalPageFields, kind: z.literal('page'), updated: date.optional() }).strict(),

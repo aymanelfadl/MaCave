@@ -11,7 +11,7 @@ const publishedIds = {
   notes: ['published-note'],
   library: ['published-book'],
   experiments: ['published-experiment'],
-  personal: ['home', 'published-now', 'site', 'writings'],
+  personal: ['home', 'library', 'published-now', 'site', 'writings'],
 };
 let publicationChecks = 0;
 for (const name of collectionNames) {
@@ -79,6 +79,8 @@ for (const invalidDate of ['not-a-date', '2026-02-30', '2026-13-01', false, 0]) 
 }
 assert.equal(librarySchema.safeParse({ ...book.data, status: 'unknown' }).success, false);
 assert.equal(librarySchema.safeParse({ ...book.data, publicationYear: '1859' }).success, false);
+assert.deepEqual(book.data.relatedWritings, []);
+assert.equal(librarySchema.safeParse({ ...book.data, relatedWritings: [' '] }).success, false);
 assert.equal(experimentsSchema.safeParse({ ...experiment.data, kind: 'unknown' }).success, false);
 assert.equal(experimentsSchema.safeParse({ ...experiment.data, sourceUrl: 'javascript:alert(1)' }).success, false);
 assert.equal(personalSchema.safeParse({ ...site.data, identity: undefined }).success, false);

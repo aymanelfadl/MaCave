@@ -36,6 +36,14 @@ export async function getWritingsSettings() {
   return entry.data;
 }
 
+export async function getLibrarySettings() {
+  const entry = await getPublishedEntry('personal', 'library');
+  if (!entry || entry.data.kind !== 'library') {
+    throw new Error('A published personal/library entry with library settings is required.');
+  }
+  return entry.data;
+}
+
 interface DatedEntry {
   id: string;
   data: { date: Date };

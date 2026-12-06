@@ -5,15 +5,22 @@ export interface Props {
   excerpt: string;
   metadata: string;
   date?: { label: string; datetime: string };
+  metadataLink?: { href: string; label: string; accessibleLabel: string };
 }
 
-const { title, href, excerpt, metadata, date } = Astro.props;
+const { title, href, excerpt, metadata, date, metadataLink } = Astro.props;
 ---
 
 <article class="content-entry">
   <h3 class="type-section"><a href={href}>{title}</a></h3>
   <p class="type-small">{excerpt}</p>
-  <p class="entry-metadata type-meta">{date && <><time datetime={date.datetime}>{date.label}</time>{'  /  '}</>}{metadata}</p>
+  <p class="entry-metadata type-meta">
+    {date && <><time datetime={date.datetime}>{date.label}</time>{'  /  '}</>}{metadata}{metadataLink && (
+      <Fragment>
+        {'  /  '}<a href={metadataLink.href} aria-label={metadataLink.accessibleLabel}>{metadataLink.label}</a>
+      </Fragment>
+    )}
+  </p>
   <hr aria-hidden="true" />
 </article>
 

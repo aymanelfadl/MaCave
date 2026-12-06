@@ -35,7 +35,9 @@ test('the archive and article routes follow the published Markdown collection', 
     }
 
     await buildProject(root);
-    const paths = (await readdir(dist, { recursive: true })).filter(path => path.endsWith('.html')).sort();
+    const paths = (await readdir(dist, { recursive: true }))
+      .filter(path => path.endsWith('.html') && (path === 'index.html' || path.startsWith('writings/')))
+      .sort();
     assert.deepEqual(paths, [
       'index.html', 'writings/essays/oldest/index.html', 'writings/index.html',
       'writings/latest/index.html', 'writings/middle-essay/index.html',
