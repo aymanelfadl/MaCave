@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="440" height="456" viewBox="0 0 440 456" role="img" aria-labelledby="title description">
+  <title id="title">Inception WordPress request path</title>
+  <desc id="description">A browser connects to NGINX on HTTPS port 443. Inside the Docker network in the VM, NGINX calls PHP-FPM in WordPress over FastCGI. WordPress uses MariaDB for persistent data and Redis for its object cache.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" markerWidth="8" markerHeight="8" refX="9" refY="5" orient="auto">
+      <path d="M0 1 9 5 0 9Z" fill="#a5a39b"/>
+    </marker>
+  </defs>
+  <style>
+    .box { fill: #202020; stroke: #77766e; stroke-width: 1.5; }
+    .frame { fill: none; stroke: #929087; stroke-width: 1.5; }
+    .line { fill: none; stroke: #a5a39b; stroke-width: 2; }
+    .label { fill: #dcd9d0; font: 600 22px system-ui, sans-serif; }
+    .detail { fill: #a5a39b; font: 18px system-ui, sans-serif; }
+    .boundary { fill: #dcd9d0; font: 600 19px system-ui, sans-serif; }
+  </style>
+
+  <rect width="440" height="456" fill="#171717"/>
+  <rect class="frame" x="12" y="110" width="416" height="334" rx="12"/>
+
+  <path class="line" d="M220 58V111M220 140V153" marker-end="url(#arrow)"/>
+  <path class="line" d="M220 207V253" marker-end="url(#arrow)"/>
+  <path class="line" d="M148 307V330H124V373" marker-end="url(#arrow)"/>
+  <path class="line" d="M292 307V330H316V373" marker-end="url(#arrow)"/>
+
+  <text class="boundary" x="220" y="134" text-anchor="middle">Docker network inside the VM</text>
+  <text class="detail" x="234" y="87">HTTPS :443</text>
+  <text class="detail" x="234" y="235">FastCGI :9000</text>
+  <text class="detail" x="110" y="359" text-anchor="end">SQL</text>
+  <text class="detail" x="330" y="359">Cache</text>
+
+  <g text-anchor="middle">
+    <rect class="box" x="120" y="12" width="200" height="46" rx="8"/>
+    <text class="label" x="220" y="42">Browser</text>
+
+    <rect class="box" x="86" y="153" width="268" height="54" rx="8"/>
+    <text class="label" x="220" y="187">NGINX</text>
+
+    <rect class="box" x="74" y="253" width="292" height="54" rx="8"/>
+    <text class="label" x="220" y="287">WordPress + PHP-FPM</text>
+
+    <rect class="box" x="42" y="373" width="164" height="54" rx="8"/>
+    <text class="label" x="124" y="407">MariaDB</text>
+
+    <rect class="box" x="234" y="373" width="164" height="54" rx="8"/>
+    <text class="label" x="316" y="407">Redis</text>
+  </g>
+</svg>
