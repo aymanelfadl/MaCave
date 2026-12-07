@@ -8,6 +8,12 @@ test('RSS, canonical metadata, and sitemap use the configured origin and only pu
   const root = await createTestProject();
   try {
     const dist = join(root, 'dist');
+    const draftNotes = join(root, 'src/content/notes');
+    await writeFile(join(draftNotes, 'draft-only-illustration.svg'), '<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"><rect width="1" height="1"/></svg>');
+    await writeFile(join(draftNotes, 'illustrated-draft.md'), [
+      '---', 'title: Illustrated draft', 'description: A draft with local media.', 'date: "2026-12-06"',
+      'category: Reflections', 'draft: true', '---', '', '![Draft only](./draft-only-illustration.svg)', '',
+    ].join('\n'));
     await buildProject(root, { SITE_URL: '' });
     const emptyFeed = await readFile(join(dist, 'rss.xml'), 'utf8');
     assert.match(emptyFeed, /<channel>[\s\S]*<title>The Silent Observer<\/title>/);
@@ -62,7 +68,9 @@ test('RSS, canonical metadata, and sitemap use the configured origin and only pu
 
     const sitemap = await readFile(join(dist, 'sitemap.xml'), 'utf8');
     const listed = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(([, href]) => href).sort();
-    const htmlPages = (await readdir(dist, { recursive: true }))
+    const outputFiles = await readdir(dist, { recursive: true });
+    assert.ok(!outputFiles.some(path => path.includes('illustrated-draft') || path.includes('draft-only-illustration')));
+    const htmlPages = outputFiles
       .filter(path => path.endsWith('index.html'))
       .map(path => new URL(`/MaCave/${path.slice(0, -'index.html'.length)}`, origin).href)
       .sort();

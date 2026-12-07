@@ -10,7 +10,7 @@ export interface Props {
   publishedAt?: Date;
   updatedAt?: Date;
   lang?: string;
-  identity: Omit<HeaderProps, 'column'>;
+  identity: Pick<HeaderProps, 'wordmark' | 'homeHref'>;
   footer: FooterProps;
   skipLinkLabel: string;
   column?: HeaderProps['column'];
@@ -53,7 +53,11 @@ const canonical = Astro.site && new URL(Astro.url.pathname.replace(/\/?$/, '/'),
   </head>
   <body class:list={['site-layout', { 'site-layout--article': rhythm === 'article' }]}>
     <a class="skip-link" href="#main-content">{skipLinkLabel}</a>
-    <Header {...identity} column={column} />
+    <Header
+      {...identity}
+      column={column}
+      navigation={{ label: footer.navigationLabel, links: footer.navigationGroups.flat() }}
+    />
     <main
       id="main-content"
       class={column === 'reading' ? 'reading-column' : 'content-column'}

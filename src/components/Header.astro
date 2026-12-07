@@ -1,21 +1,37 @@
 ---
-import { sitePath } from '../lib/site-path';
+import { siteNavigationLink, sitePath } from '../lib/site-path';
 
 export interface Props {
   wordmark: string;
   homeHref: string;
   column?: 'content' | 'reading';
+  navigation: {
+    label: string;
+    links: { label: string; href: string }[];
+  };
 }
 
-const { wordmark, homeHref, column = 'content' } = Astro.props;
+const { wordmark, homeHref, column = 'content', navigation } = Astro.props;
 ---
 
 <header class:list={['site-header', column === 'reading' ? 'reading-column' : 'content-column']}>
   <a class="wordmark type-section" href={sitePath(homeHref)}>{wordmark}</a>
+  <nav class="header-navigation type-small" aria-label={navigation.label}>
+    <ul role="list">
+      {navigation.links.map(({ label, href }) => (
+        <li><a {...siteNavigationLink(href, Astro.url.pathname)}>{label}</a></li>
+      ))}
+    </ul>
+  </nav>
 </header>
 
 <style>
   .site-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-text) var(--space-group);
     padding-block-end: var(--space-group);
     border-block-end: var(--border-hairline) solid var(--color-separator);
   }
@@ -28,6 +44,30 @@ const { wordmark, homeHref, column = 'content' } = Astro.props;
   }
 
   .wordmark:hover {
+    text-decoration-line: underline;
+  }
+
+  .header-navigation {
+    min-inline-size: 0;
+    max-inline-size: 100%;
+  }
+
+  .header-navigation ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-list-items) var(--space-group);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .header-navigation a {
+    text-decoration: none;
+  }
+
+  .header-navigation a:hover,
+  .header-navigation a[aria-current] {
+    color: var(--color-text);
     text-decoration-line: underline;
   }
 </style>
