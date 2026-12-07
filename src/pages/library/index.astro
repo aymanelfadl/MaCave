@@ -2,6 +2,7 @@
 import ContentEntry from '../../components/ContentEntry.astro';
 import SiteLayout from '../../layouts/SiteLayout.astro';
 import { getLibrarySettings, getPublishedCollection, getSiteSettings, sortByDate } from '../../lib/content';
+import { sitePath } from '../../lib/site-path';
 
 const [site, library, publishedBooks] = await Promise.all([
   getSiteSettings(),
@@ -35,7 +36,7 @@ const groups = (['reading', 'finished', 'to-read'] as const)
         <h2 class="type-meta" id={`library-${status}`}>{library.statusLabels[status]}</h2>
         <ul class="book-list" role="list">
           {books.map(({ id, data, body }) => {
-            const href = `/library/${id.split('/').map(encodeURIComponent).join('/')}/`;
+            const href = sitePath(`/library/${id.split('/').map(encodeURIComponent).join('/')}/`);
             return (
               <li>
                 <ContentEntry

@@ -1,4 +1,6 @@
 ---
+import { sitePath } from '../lib/site-path';
+
 export interface Props {
   wordmark: string;
   homeHref: string;
@@ -9,7 +11,7 @@ const { wordmark, homeHref, column = 'content' } = Astro.props;
 ---
 
 <header class:list={['site-header', column === 'reading' ? 'reading-column' : 'content-column']}>
-  <a class="wordmark type-section" href={homeHref}>{wordmark}</a>
+  <a class="wordmark type-section" href={sitePath(homeHref)}>{wordmark}</a>
 </header>
 
 <style>

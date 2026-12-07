@@ -1,4 +1,6 @@
 ---
+import { sitePath } from '../lib/site-path';
+
 interface Link {
   label: string;
   href: string;
@@ -14,7 +16,8 @@ export interface Props {
 }
 
 const { heading, rss, externalLinks, copyright, navigationLabel, navigationGroups } = Astro.props;
-const currentPath = Astro.url.pathname.replace(/\/$/, '') || '/';
+const deploymentBase = import.meta.env.BASE_URL.replace(/\/$/, '');
+const currentPath = Astro.url.pathname.replace(new RegExp(`^${deploymentBase}/?`), '/').replace(/\/$/, '') || '/';
 
 function currentState(href: string): 'page' | 'location' | undefined {
   const path = href.replace(/\/$/, '') || '/';
@@ -26,7 +29,7 @@ function currentState(href: string): 'page' | 'location' | undefined {
 <footer class="site-footer">
   <div class="subscription">
     <h2 class="type-section">{heading}</h2>
-    <a class="rss-link type-small" href={rss.href}>{rss.label}</a>
+    <a class="rss-link type-small" href={sitePath(rss.href)}>{rss.label}</a>
     <ul class="external-links type-small" role="list">
       {
         externalLinks.map(({ label, href }) => (
@@ -43,7 +46,7 @@ function currentState(href: string): 'page' | 'location' | undefined {
         <ul role="list">
           {links.map(({ label, href }) => (
             <li>
-              <a href={href} aria-current={currentState(href)}>
+              <a href={sitePath(href)} aria-current={currentState(href)}>
                 {label}
               </a>
             </li>

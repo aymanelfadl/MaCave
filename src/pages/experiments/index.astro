@@ -1,6 +1,7 @@
 ---
 import ArchiveLayout from '../../layouts/ArchiveLayout.astro';
 import { getExperimentsSettings, getPublishedCollection, getSiteSettings, sortByDate } from '../../lib/content';
+import { sitePath } from '../../lib/site-path';
 
 const [site, archive, publishedExperiments] = await Promise.all([
   getSiteSettings(),
@@ -13,7 +14,7 @@ const groups = (['exploration', 'project'] as const).map(kind => ({
   heading: archive.kindLabels[kind].heading,
   entries: experiments.filter(experiment => experiment.data.kind === kind).map(({ id, data }) => ({
     title: data.title,
-    href: `/experiments/${id.split('/').map(encodeURIComponent).join('/')}/`,
+    href: sitePath(`/experiments/${id.split('/').map(encodeURIComponent).join('/')}/`),
     excerpt: data.description,
     metadata: `${data.category}  /  ${archive.kindLabels[kind].entry}`,
   })),

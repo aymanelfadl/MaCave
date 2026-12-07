@@ -5,6 +5,7 @@ import ContentEntry from '../../components/ContentEntry.astro';
 import ReadingLayout from '../../layouts/ReadingLayout.astro';
 import { getLibrarySettings, getPublishedCollection, getPublishedEntry, getSiteSettings } from '../../lib/content';
 import { writingPath } from '../../lib/writing-path';
+import { sitePath } from '../../lib/site-path';
 
 export const getStaticPaths = (async () => {
   const books = await getPublishedCollection('library');
@@ -36,7 +37,7 @@ const hasNotesHeading = headings.some(heading => heading.slug === 'reading-notes
   skipLinkLabel={site.skipLinkLabel}
 >
   <Fragment slot="header">
-    <a class="book-back type-small" href="/library/">{library.bookLabels.back}</a>
+    <a class="book-back type-small" href={sitePath('/library/')}>{library.bookLabels.back}</a>
     <h1>{title}</h1>
     <p class="type-body">{author}{publicationYear !== undefined && ` · ${publicationYear}`}</p>
     <p class="book-status type-meta">{hasNotes && `${library.bookLabels.journal}  /  `}{library.statusLabels[status]}</p>

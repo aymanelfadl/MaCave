@@ -1,6 +1,7 @@
 ---
 import ArchiveLayout from '../../layouts/ArchiveLayout.astro';
 import { getNotesSettings, getPublishedCollection, getSiteSettings, groupByDate } from '../../lib/content';
+import { sitePath } from '../../lib/site-path';
 
 const [site, archive, notes] = await Promise.all([
   getSiteSettings(),
@@ -14,7 +15,7 @@ const groups = [...groupByDate(notes, 'month')].map(([month, entries]) => ({
   heading: monthFormat.format(entries[0].data.date),
   entries: entries.map(({ id, data }) => ({
     title: data.title,
-    href: `/notes/${id.split('/').map(encodeURIComponent).join('/')}/`,
+    href: sitePath(`/notes/${id.split('/').map(encodeURIComponent).join('/')}/`),
     excerpt: data.description,
     metadata: `${data.category}  /  ${dayFormat.format(data.date)}`,
   })),

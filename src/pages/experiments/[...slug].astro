@@ -4,6 +4,7 @@ import { render } from 'astro:content';
 import ReadingIntro from '../../components/ReadingIntro.astro';
 import ReadingLayout from '../../layouts/ReadingLayout.astro';
 import { getExperimentsSettings, getPublishedCollection, getSiteSettings } from '../../lib/content';
+import { sitePath } from '../../lib/site-path';
 
 export const getStaticPaths = (async () => {
   const experiments = await getPublishedCollection('experiments');
@@ -35,7 +36,7 @@ const [site, archive, { Content }] = await Promise.all([
     description={description}
     metadata={`${category}  /  ${archive.kindLabels[kind].entry}`}
     date={date}
-    back={{ href: '/experiments/', label: archive.backLabel }}
+    back={{ href: sitePath('/experiments/'), label: archive.backLabel }}
   />
 
   <Content />

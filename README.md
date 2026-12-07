@@ -373,6 +373,14 @@ Add individual Markdown files under `src/content/notes/` or `src/content/experim
 
 Set `SITE_URL` to the public site origin when building for deployment, for example `SITE_URL=https://example.com npm run build`. Use an origin without a path, query, fragment, or credentials. This supplies the absolute URLs in the RSS feed, sitemap, canonical tags, and Open Graph metadata. Without it, the local build uses Astro's local origin for XML and omits canonical URLs. Titles and descriptions come from Markdown, and dated reading pages also provide article publication metadata. See [Astro's site URL documentation](https://docs.astro.build/en/reference/api-reference/#site).
 
+## CI and deployment
+
+`.github/workflows/deploy.yml` runs `npm ci`, `npm run check`, `npm test`, and `npm run build` for pull requests and pushes to `main`. A successful push to `main` also deploys the generated `dist/` directory to GitHub Pages. The workflow uses Node.js 24 from `.nvmrc`.
+
+This repository is deployed as a GitHub Pages project site at `https://aymanelfadl.github.io/MaCave/`. The workflow sets `GITHUB_PAGES=true` and `SITE_URL=https://aymanelfadl.github.io` for that build. `src/lib/site-path.ts` prefixes internal links with the project base while local development remains rooted at `/`.
+
+To activate deployment, open the repository's **Settings → Pages** and choose **GitHub Actions** under **Build and deployment → Source**. After the workflow is committed and pushed to `main`, pull requests run the checks and each successful push to `main` publishes a new version. See [Astro's GitHub Pages deployment guide](https://docs.astro.build/en/guides/deploy/github/).
+
 Markdown code blocks can be reached with Tab and scrolled with arrow keys when their lines overflow. The focusable block has an accessible name. The change happens during Markdown rendering, so no browser script is needed. See [MDN's guidance on keyboard access to scrolling content](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/overflow#accessibility).
 
 ## Agreed implementation decisions

@@ -27,33 +27,35 @@ test('RSS, canonical metadata, and sitemap use the configured origin and only pu
       }],
     ]) {
       const metadata = Object.entries({ ...writing, ...values }).map(([key, value]) => `${key}: ${JSON.stringify(value)}`).join('\n');
-      await writeFile(join(folder, 'writings', `${id}.md`), `---\n${metadata}\n---\n\nThe body is separate from the excerpt.\n`);
+      const body = id === 'current' ? 'The body is separate from the excerpt. See the [archive](/writings/).' : 'The body is separate from the excerpt.';
+      await writeFile(join(folder, 'writings', `${id}.md`), `---\n${metadata}\n---\n\n${body}\n`);
     }
     const notePath = join(folder, 'notes/shared-state.md');
     await writeFile(notePath, (await readFile(notePath, 'utf8')).replace('draft: true', 'draft: false'));
     await writeFile(join(root, 'src/pages/404.astro'), '<!doctype html><html lang="en"><title>Test 404</title><h1>Not found</h1></html>');
 
     const origin = 'https://observer.example';
-    await buildProject(root, { SITE_URL: origin });
+    await buildProject(root, { SITE_URL: origin, GITHUB_PAGES: 'true' });
 
     const feed = await readFile(join(dist, 'rss.xml'), 'utf8');
     const items = feed.match(/<item>[\s\S]*?<\/item>/g);
     assert.equal(items.length, 2);
     assert.match(items[0], /<title>Curiosity &amp; &lt;attention&gt;<\/title>/);
     assert.match(items[0], /<description>Questions, &quot;answers&quot; and a reader’s choice\.<\/description>/);
-    assert.match(items[0], /<guid isPermaLink="true">https:\/\/observer\.example\/writings\/essays\/current\/<\/guid>/);
+    assert.match(items[0], /<guid isPermaLink="true">https:\/\/observer\.example\/MaCave\/writings\/essays\/current\/<\/guid>/);
     assert.match(items[0], /<pubDate>Sun, 06 Dec 2026 00:00:00 GMT<\/pubDate>/);
     assert.match(items[1], /<title>Older essay<\/title>/);
-    assert.match(feed, /<atom:link href="https:\/\/observer\.example\/rss\.xml" rel="self"/);
+    assert.match(feed, /<atom:link href="https:\/\/observer\.example\/MaCave\/rss\.xml" rel="self"/);
     assert.doesNotMatch(feed, /A note on shared state|On belief and identity|The body is separate/);
 
     const article = await readFile(join(dist, 'writings/essays/current/index.html'), 'utf8');
-    assert.match(article, /rel="canonical" href="https:\/\/observer\.example\/writings\/essays\/current\/"/);
-    assert.match(article, /property="og:url" content="https:\/\/observer\.example\/writings\/essays\/current\/"/);
+    assert.match(article, /rel="canonical" href="https:\/\/observer\.example\/MaCave\/writings\/essays\/current\/"/);
+    assert.match(article, /property="og:url" content="https:\/\/observer\.example\/MaCave\/writings\/essays\/current\/"/);
     assert.match(article, /property="og:type" content="article"/);
     assert.match(article, /property="article:published_time" content="2026-12-06T00:00:00.000Z"/);
     assert.match(article, /property="article:modified_time" content="2026-12-07T00:00:00.000Z"/);
-    assert.match(article, /href="\/writings\/" aria-current="location"/);
+    assert.match(article, /href="\/MaCave\/writings\/" aria-current="location"/);
+    assert.match(article, /href="\/MaCave\/writings\/"[^>]*>archive<\/a>/);
     const about = await readFile(join(dist, 'about/index.html'), 'utf8');
     assert.match(about, /property="og:type" content="website"/);
     assert.match(about, /property="og:description" content="A little about the person behind this space\."/);
@@ -62,7 +64,7 @@ test('RSS, canonical metadata, and sitemap use the configured origin and only pu
     const listed = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(([, href]) => href).sort();
     const htmlPages = (await readdir(dist, { recursive: true }))
       .filter(path => path.endsWith('index.html'))
-      .map(path => new URL(`/${path.slice(0, -'index.html'.length)}`, origin).href)
+      .map(path => new URL(`/MaCave/${path.slice(0, -'index.html'.length)}`, origin).href)
       .sort();
     assert.deepEqual(listed, htmlPages);
     assert.doesNotMatch(sitemap, /404|rss\.xml|on-belief-and-identity|localhost/);

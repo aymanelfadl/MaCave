@@ -3,6 +3,7 @@ import SiteLayout from '../layouts/SiteLayout.astro';
 import ContentEntry from '../components/ContentEntry.astro';
 import { getSiteSettings, getPublishedEntry, getPublishedCollection, sortByDate, estimateReadingMinutes } from '../lib/content';
 import { writingPath } from '../lib/writing-path';
+import { sitePath } from '../lib/site-path';
 
 const [site, homeEntry, writings] = await Promise.all([
   getSiteSettings(),
@@ -48,7 +49,7 @@ const recentWritings = sortByDate(writings).slice(0, home.recentWritings.limit);
               </li>
             ))}
           </ul>
-          <a class="all-writings type-small" href={home.recentWritings.archive.href}>
+          <a class="all-writings type-small" href={sitePath(home.recentWritings.archive.href)}>
             {home.recentWritings.archive.label}
           </a>
         </section>

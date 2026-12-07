@@ -1,6 +1,7 @@
 ---
 import Header, { type Props as HeaderProps } from '../components/Header.astro';
 import Footer, { type Props as FooterProps } from '../components/Footer.astro';
+import { sitePath } from '../lib/site-path';
 import '../styles/global.css';
 
 export interface Props {
@@ -46,7 +47,7 @@ const canonical = Astro.site && new URL(Astro.url.pathname.replace(/\/?$/, '/'),
     {canonical && <meta property="og:url" content={canonical} />}
     {publishedAt && <meta property="article:published_time" content={publishedAt.toISOString()} />}
     {publishedAt && updatedAt && <meta property="article:modified_time" content={updatedAt.toISOString()} />}
-    <link rel="alternate" type="application/rss+xml" title={footer.rss.label} href={footer.rss.href} />
+    <link rel="alternate" type="application/rss+xml" title={footer.rss.label} href={sitePath(footer.rss.href)} />
     <slot name="head" />
   </head>
   <body class:list={['site-layout', { 'site-layout--article': rhythm === 'article' }]}>

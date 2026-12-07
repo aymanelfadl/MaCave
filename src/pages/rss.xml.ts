@@ -2,6 +2,7 @@ import type { APIRoute } from 'astro';
 import { getPublishedCollection, getSiteSettings, getWritingsSettings, sortByDate } from '../lib/content';
 import { writingPath } from '../lib/writing-path';
 import { escapeXml } from '../lib/xml.mjs';
+import { sitePath } from '../lib/site-path';
 
 export const GET: APIRoute = async ({ site, url }) => {
   const origin = site ?? url.origin;
@@ -28,10 +29,10 @@ export const GET: APIRoute = async ({ site, url }) => {
     '<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">',
     '  <channel>',
     `    <title>${escapeXml(settings.title)}</title>`,
-    `    <link>${escapeXml(new URL('/', origin).href)}</link>`,
+    `    <link>${escapeXml(new URL(sitePath('/'), origin).href)}</link>`,
     `    <description>${escapeXml(archive.description)}</description>`,
     `    <language>${escapeXml(settings.lang)}</language>`,
-    `    <atom:link href="${escapeXml(new URL('/rss.xml', origin).href)}" rel="self" type="application/rss+xml" />`,
+    `    <atom:link href="${escapeXml(new URL(sitePath('/rss.xml'), origin).href)}" rel="self" type="application/rss+xml" />`,
     ...items,
     '  </channel>',
     '</rss>',

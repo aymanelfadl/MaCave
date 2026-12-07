@@ -1,5 +1,7 @@
-export const writingsPath = '/writings/';
+import { sitePath } from './site-path';
+
+export const writingsPath = sitePath('/writings/');
 
 export function writingPath(id: string): string {
-  return `${writingsPath}${id.split('/').map(encodeURIComponent).join('/')}/`;
+  return sitePath(`/writings/${id.split('/').map(encodeURIComponent).join('/')}/`);
 }
