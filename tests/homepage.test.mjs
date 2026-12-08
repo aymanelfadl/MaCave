@@ -10,7 +10,6 @@ const privateMarker = 'PRIVATE-HOMEPAGE-DRAFT';
 async function buildHomepage(root) {
   await buildProject(root);
   const html = await readFile(join(root, 'dist/index.html'), 'utf8');
-  assert.doesNotMatch(html, /<script\b/i);
   for (const file of await readdir(join(root, 'dist'), { recursive: true, withFileTypes: true })) {
     if (file.isFile()) {
       const content = await readFile(join(file.parentPath, file.name));
@@ -42,7 +41,7 @@ test('homepage reads Markdown, limits recent writings, and omits drafts and empt
     let html = await buildHomepage(root);
     assert.match(html, /<h1\b[^>]*id="home-title"[^>]*>A space for thought\.<\/h1>/);
     assert.ok(html.includes('I read, write, build software, and question what I think I know.'));
-    assert.ok(html.includes('Always learning. Never complete.'));
+    assert.match(html, /Always learning\. Never complete\.<\/p>\s*<\/section>\s*<section\b[^>]*data-about-journey/);
     assert.ok(html.includes('name="description" content="I read, write, build software'));
     assert.equal((html.match(/class="content-entry"/g) ?? []).length, 3);
     const titlePositions = [];

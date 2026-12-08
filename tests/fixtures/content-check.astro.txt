@@ -1,10 +1,12 @@
 ---
 import assert from 'node:assert/strict';
 import { getCollection, getEntry, render } from 'astro:content';
+import { z } from 'astro/zod';
 import { getPublishedCollection, getPublishedEntry, isPublished, sortByDate, groupByDate, estimateReadingMinutes } from '../../src/lib/content';
-import { writingsSchema, notesSchema, librarySchema, experimentsSchema, personalSchema } from '../../src/content.config';
+import { writingsSchema, notesSchema, librarySchema, experimentsSchema, personalSchema as createPersonalSchema } from '../../src/content.config';
 
 // This fixture is copied into an isolated Astro project by content.test.mjs.
+const personalSchema = createPersonalSchema({ image: () => z.string() });
 const collectionNames = ['writings', 'notes', 'library', 'experiments', 'personal'] as const;
 const publishedIds = {
   writings: ['alpha-writing', 'older-writing', 'published-writing'],

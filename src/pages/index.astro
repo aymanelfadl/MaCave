@@ -1,19 +1,25 @@
 ---
+import { render } from 'astro:content';
+import AboutJourney from '../components/AboutJourney.astro';
 import SiteLayout from '../layouts/SiteLayout.astro';
 import ContentEntry from '../components/ContentEntry.astro';
 import { getSiteSettings, getPublishedEntry, getPublishedCollection, sortByDate, estimateReadingMinutes } from '../lib/content';
 import { writingPath } from '../lib/writing-path';
 import { sitePath } from '../lib/site-path';
+import '../styles/prose.css';
 
-const [site, homeEntry, writings] = await Promise.all([
+const [site, homeEntry, aboutEntry, writings] = await Promise.all([
   getSiteSettings(),
   getPublishedEntry('personal', 'home'),
+  getPublishedEntry('personal', 'about'),
   getPublishedCollection('writings'),
 ]);
 if (!homeEntry || homeEntry.data.kind !== 'home') {
   throw new Error('A published personal/home entry with homepage content is required.');
 }
 const home = homeEntry.data;
+const about = aboutEntry?.data.kind === 'about' ? aboutEntry.data : undefined;
+const { Content: AboutContent } = about && aboutEntry ? await render(aboutEntry) : {};
 const recentWritings = sortByDate(writings).slice(0, home.recentWritings.limit);
 ---
 
@@ -24,18 +30,33 @@ const recentWritings = sortByDate(writings).slice(0, home.recentWritings.limit);
   identity={site.identity}
   footer={site.footer}
   skipLinkLabel={site.skipLinkLabel}
+  fullWidth
 >
   <div class="homepage">
-    <section class="introduction" aria-labelledby="home-title">
+    <section class="introduction content-column" aria-labelledby="home-title">
       <p class="type-meta">{home.eyebrow}</p>
       <h1 id="home-title">{home.title}</h1>
       <p class="type-body">{home.description}</p>
       <p class="home-closing type-small">{home.closing}</p>
     </section>
 
+    {about?.journey && <AboutJourney {...about.journey} />}
+
+    {about && AboutContent && (
+      <section class="about-details content-column" aria-label={about.title}>
+        <div class="prose about-content"><AboutContent /></div>
+
+        <div class="about-contact">
+          <hr aria-hidden="true" />
+          <p class="type-body">{about.contact.description}</p>
+          <a class="contact-link type-small" href={about.contact.href}>{about.contact.label}</a>
+        </div>
+      </section>
+    )}
+
     {
       recentWritings.length > 0 && (
-        <section class="recent-writings" aria-labelledby="recent-writings-title">
+        <section class="recent-writings content-column" aria-labelledby="recent-writings-title">
           <h2 id="recent-writings-title" class="type-meta">{home.recentWritings.heading}</h2>
           <ul class="writings-list" role="list">
             {recentWritings.map((writing) => (
@@ -59,7 +80,8 @@ const recentWritings = sortByDate(writings).slice(0, home.recentWritings.limit);
 </SiteLayout>
 
 <style>
-  .homepage {
+  .homepage,
+  .about-details {
     display: flex;
     flex-direction: column;
     gap: var(--space-section);
@@ -75,6 +97,15 @@ const recentWritings = sortByDate(writings).slice(0, home.recentWritings.limit);
     color: var(--color-text-muted);
   }
 
+  .about-content > :global(* + *) {
+    margin-block-start: var(--space-editorial-items);
+  }
+
+  .about-content > :global(h2:not(:first-child)) {
+    margin-block-start: var(--space-section);
+  }
+
+  .about-contact,
   .recent-writings,
   .writings-list {
     display: flex;
@@ -88,12 +119,15 @@ const recentWritings = sortByDate(writings).slice(0, home.recentWritings.limit);
     list-style: none;
   }
 
+  .contact-link,
   .all-writings {
     inline-size: fit-content;
+    max-inline-size: 100%;
     color: var(--color-text);
     text-decoration: none;
   }
 
+  .contact-link:hover,
   .all-writings:hover {
     text-decoration-line: underline;
   }

@@ -62,9 +62,11 @@ test('RSS, canonical metadata, and sitemap use the configured origin and only pu
     assert.match(article, /property="article:modified_time" content="2026-12-07T00:00:00.000Z"/);
     assert.match(article, /href="\/MaCave\/writings\/" aria-current="location"/);
     assert.match(article, /href="\/MaCave\/writings\/"[^>]*>archive<\/a>/);
-    const about = await readFile(join(dist, 'about/index.html'), 'utf8');
-    assert.match(about, /property="og:type" content="website"/);
-    assert.match(about, /property="og:description" content="A little about the person behind this space\."/);
+    const home = await readFile(join(dist, 'index.html'), 'utf8');
+    assert.match(home, /property="og:type" content="website"/);
+    assert.match(home, /property="og:description" content="I read, write, build software/);
+    assert.match(home, /rel="canonical" href="https:\/\/observer\.example\/MaCave\/"/);
+    assert.match(home, /<img\b[^>]+src="\/MaCave\/_astro\/est-sidi-bennour[^"]*\.webp"/);
 
     const sitemap = await readFile(join(dist, 'sitemap.xml'), 'utf8');
     const listed = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(([, href]) => href).sort();
@@ -75,7 +77,7 @@ test('RSS, canonical metadata, and sitemap use the configured origin and only pu
       .map(path => new URL(`/MaCave/${path.slice(0, -'index.html'.length)}`, origin).href)
       .sort();
     assert.deepEqual(listed, htmlPages);
-    assert.doesNotMatch(sitemap, /404|rss\.xml|on-belief-and-identity|localhost/);
+    assert.doesNotMatch(sitemap, /\/about\/|404|rss\.xml|on-belief-and-identity|localhost/);
   } finally {
     await rm(root, { recursive: true, force: true });
   }

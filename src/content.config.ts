@@ -93,7 +93,9 @@ const personalPageFields = {
   title: text,
   description: text,
 };
-export const personalSchema = z.discriminatedUnion('kind', [
+export const personalSchema = <ImageSchema extends z.ZodType>(
+  { image }: { image: () => ImageSchema },
+) => z.discriminatedUnion('kind', [
   siteSchema,
   z.object({
     ...personalPageFields,
@@ -149,6 +151,26 @@ export const personalSchema = z.discriminatedUnion('kind', [
     ...personalPageFields,
     kind: z.literal('about'),
     contact: z.object({ description: text, label: text, href }).strict(),
+    journey: z.object({
+      label: text,
+      scrollLabel: text,
+      returnLabel: text,
+      stops: z.array(z.object({
+        id: z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/),
+        label: text,
+        title: text,
+        year: z.number().int().min(1).max(9999).optional(),
+        detail: text.optional(),
+        image: z.object({
+          src: image(),
+          alt: text,
+          fit: z.enum(['cover', 'contain']).default('cover'),
+        }).strict().optional(),
+      }).strict()).min(2).refine(
+        (stops) => new Set(stops.map((stop) => stop.id)).size === stops.length,
+        'Each journey stop needs a unique ID.',
+      ),
+    }).strict().optional(),
   }).strict(),
   z.object({
     ...personalPageFields,
@@ -180,7 +202,7 @@ const experiments = defineCollection({
 });
 const personal = defineCollection({
   loader: glob({ pattern: '**/*.md', base: './src/content/personal' }),
-  schema: personalSchema,
+  schema: ({ image }) => personalSchema({ image }),
 });
 
 export const collections = { writings, notes, library, experiments, personal };

@@ -45,7 +45,8 @@ test('the archive and article routes follow the published Markdown collection', 
     const html = new Map();
     for (const path of paths) {
       const page = await readFile(join(dist, path), 'utf8');
-      assert.doesNotMatch(page, /PRIVATE-WRITING-|<script\b/i, path);
+      assert.doesNotMatch(page, /PRIVATE-WRITING-/i, path);
+      if (path.startsWith('writings/')) assert.doesNotMatch(page, /<script\b/i, path);
       html.set(path, page);
     }
 

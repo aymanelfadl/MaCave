@@ -1,0 +1,349 @@
+---
+import { Image } from 'astro:assets';
+import type { CollectionEntry } from 'astro:content';
+
+type About = Extract<CollectionEntry<'personal'>['data'], { kind: 'about' }>;
+type Props = NonNullable<About['journey']>;
+
+const { label, scrollLabel, returnLabel, stops } = Astro.props;
+---
+
+<section
+  class="journey"
+  aria-label={label}
+  data-about-journey
+  data-return-label={returnLabel}
+  style={{ '--journey-height': `${100 + (stops.length - 1) * 95}svh` }}
+>
+  <div class="journey-stage" data-journey-stage>
+    <canvas class="journey-route" data-journey-route aria-hidden="true"></canvas>
+
+    <nav class="journey-stops" aria-label={label}>
+      {stops.map(({ id, label }) => (
+        <button type="button" class="journey-stop" data-journey-stop aria-controls={`journey-${id}`}>
+          <span class="journey-dot" aria-hidden="true"></span>
+          <span class="journey-label">{label}</span>
+        </button>
+      ))}
+    </nav>
+
+    <div class="journey-stories">
+      {stops.map(({ id, title, year, detail, image }, index) => (
+        <article
+          class="journey-story"
+          id={`journey-${id}`}
+          aria-labelledby={`journey-${id}-title`}
+          data-journey-story
+        >
+          <div class="journey-copy">
+            {year && <time class="journey-year" datetime={String(year)}>{year}</time>}
+            <h2 id={`journey-${id}-title`}>{title}</h2>
+            {detail && <p class="journey-detail">{detail}</p>}
+          </div>
+          {image && (
+            <figure class:list={['journey-image', { 'journey-image--contain': image.fit === 'contain' }]}>
+              <Image
+                src={image.src}
+                alt={image.alt}
+                format="webp"
+                widths={[480, 960].filter((width) => width < image.src.width).concat(image.src.width)}
+                sizes={image.fit === 'contain' ? '(max-width: 44rem) 92vw, 56vw' : '100vw'}
+                loading={index === 0 ? 'eager' : 'lazy'}
+                fetchpriority={index === 0 ? 'high' : undefined}
+              />
+            </figure>
+          )}
+        </article>
+      ))}
+    </div>
+
+    <p class="journey-hint">
+      <span aria-hidden="true" data-journey-arrow>↓</span>
+      <span data-journey-hint>{scrollLabel}</span>
+    </p>
+    <p class="journey-status" data-journey-status role="status"></p>
+  </div>
+</section>
+
+<script src="../scripts/about-journey.ts"></script>
+
+<style>
+  .journey {
+    --journey-accent: #ebd3a4;
+    --journey-inset: clamp(var(--page-gutter), 7vw, 7.5rem);
+  }
+
+  .journey-stage {
+    background: radial-gradient(ellipse at 71% 29%, #23211d, var(--color-page) 79%);
+  }
+
+  .journey.is-interactive {
+    min-block-size: var(--journey-height);
+  }
+
+  .is-interactive .journey-stage {
+    position: sticky;
+    inset-block-start: 0;
+    isolation: isolate;
+    block-size: 100svh;
+    overflow: clip;
+  }
+
+  .journey-route,
+  .journey-stops,
+  .journey-hint {
+    display: none;
+  }
+
+  .is-interactive :is(.journey-route, .journey-stops) {
+    position: absolute;
+    inset: 0;
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+    pointer-events: none;
+  }
+
+  .journey-route {
+    z-index: 1;
+  }
+
+  .journey-stops {
+    z-index: 3;
+  }
+
+  .journey-stop {
+    position: absolute;
+    top: var(--y);
+    left: var(--x);
+    display: grid;
+    place-items: center;
+    inline-size: 2.75rem;
+    block-size: 2.75rem;
+    padding: 0;
+    transform: translate(-50%, -50%);
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    cursor: pointer;
+    pointer-events: auto;
+  }
+
+  .journey-stop[hidden] {
+    display: none;
+  }
+
+  .journey-dot {
+    inline-size: var(--diameter);
+    block-size: var(--diameter);
+    border-radius: 50%;
+    background: var(--journey-accent);
+    box-shadow: 0 0 0 0.3rem var(--color-page);
+  }
+
+  .journey-stop[aria-current] {
+    z-index: 1;
+  }
+
+  .journey-stop:is([aria-current], :hover, :focus-visible) .journey-dot {
+    background: #fff3d8;
+    box-shadow: 0 0 0 0.375rem #ebd3a426, 0 0 1.25rem #e4bd8090;
+  }
+
+  .journey-stop[data-near-star] .journey-dot {
+    opacity: 0;
+  }
+
+  .journey-label {
+    --label-offset: 2.125rem;
+    position: absolute;
+    left: calc(50% + var(--label-offset));
+    color: var(--journey-accent);
+    font: var(--font-size-meta) / var(--line-height-meta) var(--font-meta);
+    text-shadow: 0 0 0.35rem var(--color-page), 0 0 0.25rem var(--color-page);
+    white-space: nowrap;
+    opacity: 0;
+  }
+
+  .journey-stop[data-label-side='left'] .journey-label {
+    right: calc(50% + var(--label-offset));
+    left: auto;
+  }
+
+  .journey-stop:is([aria-current], :hover, :focus-visible) .journey-label {
+    opacity: 1;
+  }
+
+  .journey-stories {
+    max-inline-size: var(--width-content);
+    margin-inline: auto;
+    padding: var(--space-section) var(--page-gutter);
+  }
+
+  .journey-story + .journey-story {
+    margin-block-start: var(--space-section);
+  }
+
+  .is-interactive .journey-stories {
+    position: absolute;
+    inset: 0;
+    max-inline-size: none;
+    padding: 0;
+    pointer-events: none;
+  }
+
+  .is-interactive .journey-story {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    opacity: var(--story-opacity, 0);
+  }
+
+  .is-interactive .journey-story:first-child {
+    opacity: var(--story-opacity, 1);
+  }
+
+  .is-interactive .journey-copy {
+    position: absolute;
+    z-index: 2;
+    inset-block-start: clamp(7rem, 28svh, 16rem);
+    inset-inline-start: var(--journey-inset);
+    max-inline-size: min(46vw, 35rem);
+    transform: translateX(var(--story-offset, 0px));
+    text-shadow: 0 0.125rem 1.25rem #000a;
+  }
+
+  .journey-story h2 {
+    text-wrap: pretty;
+  }
+
+  .is-interactive .journey-story h2 {
+    color: #eeeae0;
+    font-size: clamp(var(--font-size-section), 4.05vw, 4.25rem);
+    line-height: 1.08;
+    letter-spacing: -0.035em;
+  }
+
+  .journey-year {
+    display: block;
+    margin-block-end: 0.65rem;
+    color: var(--journey-accent);
+    font: clamp(1rem, 2.25vw, 1.625rem) / 1.2 var(--font-meta);
+    letter-spacing: 0.055em;
+  }
+
+  .journey-detail {
+    margin-block-start: var(--space-control-block);
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-small);
+  }
+
+  .is-interactive .journey-detail {
+    color: var(--color-text);
+  }
+
+  .journey-image {
+    margin: var(--space-inset) 0 0;
+  }
+
+  .journey-image img {
+    display: block;
+    max-inline-size: 100%;
+    block-size: auto;
+    max-block-size: 55svh;
+    object-fit: contain;
+  }
+
+  .is-interactive .journey-image {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+  }
+
+  .is-interactive .journey-image img {
+    inline-size: 100%;
+    block-size: 100%;
+    max-block-size: none;
+    object-fit: cover;
+    filter: saturate(0.87) brightness(0.88);
+  }
+
+  .is-interactive .journey-image--contain {
+    background: radial-gradient(ellipse at 76% 42%, #474037, var(--color-page) 91%);
+  }
+
+  .is-interactive .journey-image--contain img {
+    inline-size: 56%;
+    margin-inline-start: 39%;
+    padding: 8svh 2vw;
+    object-fit: contain;
+    filter: none;
+  }
+
+  .is-interactive .journey-image::after {
+    position: absolute;
+    inset: 0;
+    content: '';
+    background:
+      linear-gradient(90deg, #131311e6, #1313119e 38%, #13131127 74%),
+      linear-gradient(180deg, #141414c9, #1414140d 30%, #14141417 66%, #141414db 100%);
+  }
+
+  .is-interactive .journey-hint {
+    position: absolute;
+    z-index: 2;
+    inset-inline-end: var(--journey-inset);
+    inset-block-end: clamp(0.875rem, 3.6svh, 2rem);
+    display: block;
+    color: var(--color-text);
+    font: var(--font-size-meta) / var(--line-height-meta) var(--font-meta);
+  }
+
+  .journey-hint > [aria-hidden] {
+    margin-inline-end: 0.4em;
+    color: var(--journey-accent);
+  }
+
+  .journey-status {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  @media (max-width: 44rem) {
+    .journey-stop {
+      inline-size: 2rem;
+      block-size: 2rem;
+    }
+
+    .is-interactive .journey-copy {
+      inset: auto var(--journey-inset) clamp(4.75rem, 13svh, 8.5rem);
+      max-inline-size: 26rem;
+    }
+
+    .is-interactive .journey-image::after {
+      background: linear-gradient(180deg, #151515d1, #15151529 29%, #15151540 47%, #151515d9 82%, #151515 100%);
+    }
+
+    .is-interactive .journey-image--contain img {
+      inline-size: 92%;
+      block-size: 65%;
+      margin: 8svh auto 0;
+      padding: 0;
+    }
+  }
+
+  @media (max-height: 31rem) {
+    .is-interactive .journey-story h2 {
+      font-size: clamp(1.5rem, 3.6vw, 2.125rem);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .journey-stage {
+      background: var(--color-page);
+    }
+  }
+</style>
