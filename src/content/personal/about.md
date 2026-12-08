@@ -7,6 +7,7 @@ contact:
   label: Get in touch →
   href: mailto:aymanelfadl16@gmail.com
 journey:
+  introduction: I’m Ayman Elfadl. Here’s a small part of my story.
   label: Story stations
   scrollLabel: Scroll to follow the path
   returnLabel: Scroll up to revisit a stop

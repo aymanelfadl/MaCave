@@ -152,6 +152,7 @@ export const personalSchema = <ImageSchema extends z.ZodType>(
     kind: z.literal('about'),
     contact: z.object({ description: text, label: text, href }).strict(),
     journey: z.object({
+      introduction: text.optional(),
       label: text,
       scrollLabel: text,
       returnLabel: text,

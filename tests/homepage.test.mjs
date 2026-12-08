@@ -41,7 +41,7 @@ test('homepage reads Markdown, limits recent writings, and omits drafts and empt
     let html = await buildHomepage(root);
     assert.match(html, /<h1\b[^>]*id="home-title"[^>]*>A space for thought\.<\/h1>/);
     assert.ok(html.includes('I read, write, build software, and question what I think I know.'));
-    assert.match(html, /Always learning\. Never complete\.<\/p>\s*<\/section>\s*<section\b[^>]*data-about-journey/);
+    assert.match(html, /Always learning\. Never complete\.<\/p>\s*<p\b[^>]*>I’m Ayman Elfadl\. Here’s a small part of my story\.<\/p>\s*<\/section>\s*<section\b[^>]*data-about-journey/);
     assert.ok(html.includes('name="description" content="I read, write, build software'));
     assert.equal((html.match(/class="content-entry"/g) ?? []).length, 3);
     const titlePositions = [];

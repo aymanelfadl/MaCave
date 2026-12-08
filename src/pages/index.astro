@@ -38,6 +38,7 @@ const recentWritings = sortByDate(writings).slice(0, home.recentWritings.limit);
       <h1 id="home-title">{home.title}</h1>
       <p class="type-body">{home.description}</p>
       <p class="home-closing type-small">{home.closing}</p>
+      {about?.journey?.introduction && <p class="type-small">{about.journey.introduction}</p>}
     </section>
 
     {about?.journey && <AboutJourney {...about.journey} />}
