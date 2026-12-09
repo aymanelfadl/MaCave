@@ -67,6 +67,10 @@ test('RSS, canonical metadata, and sitemap use the configured origin and only pu
     assert.match(home, /property="og:description" content="I read, write, build software/);
     assert.match(home, /rel="canonical" href="https:\/\/observer\.example\/MaCave\/"/);
     assert.match(home, /<img\b[^>]+src="\/MaCave\/_astro\/est-sidi-bennour[^"]*\.webp"/);
+    for (const page of [home, article]) {
+      assert.match(page, /<base target="_blank">/);
+      assert.match(page, /<a\b[^>]*href="#main-content" target="_self"[^>]*>/);
+    }
 
     const sitemap = await readFile(join(dist, 'sitemap.xml'), 'utf8');
     const listed = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(([, href]) => href).sort();
