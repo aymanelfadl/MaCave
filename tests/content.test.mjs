@@ -51,7 +51,7 @@ test('native collections validate metadata, filter drafts, sort, group, and rend
     const html = await readFile(join(root, 'dist/index.html'), 'utf8');
     assert.match(html, /<strong>validation sample<\/strong>/);
     assert.match(html, /<ul>[\s\S]*<li>/);
-    assert.match(html, /<a href="\/writings\/">internal link<\/a>/);
+    assert.match(html, /<a href="\/writings\/" target="_blank" rel="noopener">internal link<\/a>/);
     assert.match(html, /<code>inline code<\/code>/);
     assert.match(html, /<pre\b(?=[^>]*tabindex="0")(?=[^>]*aria-label="Code block")[^>]*><code class="language-ts">/);
     assert.ok(!html.includes('astro-code'));

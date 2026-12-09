@@ -33,7 +33,9 @@ test('RSS, canonical metadata, and sitemap use the configured origin and only pu
       }],
     ]) {
       const metadata = Object.entries({ ...writing, ...values }).map(([key, value]) => `${key}: ${JSON.stringify(value)}`).join('\n');
-      const body = id === 'current' ? 'The body is separate from the excerpt. See the [archive](/writings/).' : 'The body is separate from the excerpt.';
+      const body = id === 'current'
+        ? 'The body is separate from the excerpt. See the [archive](/writings/), [reference](https://example.test/reference), or [conclusion](#conclusion).\n\n## Conclusion'
+        : 'The body is separate from the excerpt.';
       await writeFile(join(folder, 'writings', `${id}.md`), `---\n${metadata}\n---\n\n${body}\n`);
     }
     const notePath = join(folder, 'notes/shared-state.md');
@@ -61,16 +63,17 @@ test('RSS, canonical metadata, and sitemap use the configured origin and only pu
     assert.match(article, /property="article:published_time" content="2026-12-06T00:00:00.000Z"/);
     assert.match(article, /property="article:modified_time" content="2026-12-07T00:00:00.000Z"/);
     assert.match(article, /href="\/MaCave\/writings\/" aria-current="location"/);
-    assert.match(article, /href="\/MaCave\/writings\/"[^>]*>archive<\/a>/);
+    assert.match(article, /href="\/MaCave\/writings\/" target="_blank" rel="noopener">archive<\/a>/);
+    assert.match(article, /href="https:\/\/example\.test\/reference" target="_blank" rel="noopener">reference<\/a>/);
+    assert.match(article, /href="#conclusion">conclusion<\/a>/);
     const home = await readFile(join(dist, 'index.html'), 'utf8');
     assert.match(home, /property="og:type" content="website"/);
     assert.match(home, /property="og:description" content="I read, write, build software/);
     assert.match(home, /rel="canonical" href="https:\/\/observer\.example\/MaCave\/"/);
     assert.match(home, /<img\b[^>]+src="\/MaCave\/_astro\/est-sidi-bennour[^"]*\.webp"/);
-    for (const page of [home, article]) {
-      assert.match(page, /<base target="_blank">/);
-      assert.match(page, /<a\b[^>]*href="#main-content" target="_self"[^>]*>/);
-    }
+    assert.doesNotMatch(home + article, /<base\b/i);
+    assert.doesNotMatch(home, /<a\b[^>]*target="_blank"/);
+    assert.equal((article.match(/<a\b[^>]*target="_blank"/g) ?? []).length, 2);
 
     const sitemap = await readFile(join(dist, 'sitemap.xml'), 'utf8');
     const listed = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(([, href]) => href).sort();
