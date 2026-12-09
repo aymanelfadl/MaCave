@@ -30,4 +30,10 @@ When you override `equals()`, make sure `hashCode()` agrees with it.
 
 Breaking this contract can cause a `HashMap` lookup to miss a key or let a `HashSet` hold two objects that `equals()` considers equal.
 
+## Immutable equality-defining fields
+
+Suppose `equals()` and `hashCode()` both use a username. If the username changes after insertion into a `HashMap`, the entry still has its original hash. A lookup using the new hash may miss it. The same risk applies to elements in a `HashSet`. [Java Map API](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Map.html#class-description) · [Java Set API](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Set.html#class-description)
+
+Keep the fields that define equality immutable. If a numeric ID identifies a user, `record UserKey(long id) {}` gives the key a fixed ID and uses it for both methods. A display name can still change in the value associated with that key. [Java record members](https://docs.oracle.com/javase/specs/jls/se21/html/jls-8.html#jls-8.10.3)
+
 The same distinction came up when I boxed `127` and `128`. [Why 127 Is Different from 128 in Java](/notes/why-127-is-different-from-128-in-java/)
