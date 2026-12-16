@@ -1,36 +1,49 @@
 ---
 title: Can five fair locks still deadlock?
-description: What Dining Philosophers taught me about lock ordering, starvation, and the time between meals.
+description: How changing the order in which one philosopher picks up two forks prevents a deadlock in Java.
 date: "2026-12-16"
 category: Java
 tags: [concurrency, deadlock, fairness, dining-philosophers]
 draft: false
 ---
 
-Suppose I use `new ReentrantLock(true)` for every fork in Dining Philosophers. Can all five philosophers still get stuck?
+In Dining Philosophers, I can make all five locks fair and still have a deadlock. Each lock can even have a single thread waiting for it.
 
-Yes. **Everyone can be first in line for a fork nobody will put down.**
+Suppose I number the forks from 1 to 5 and use `new ReentrantLock(true)` for each one. Each philosopher needs two forks to eat and keeps both until the end of the meal.
 
-## Which fork do I take first?
+If everyone picks up the left fork first, one possible execution looks like this.
 
-If all five philosophers pick up their left fork before anyone takes a second one, each is waiting for the person on their right. Nobody puts a fork down until they finish eating. Nobody can start.
+```text
+Philosopher 1 holds fork 1 and waits for fork 2
+Philosopher 2 holds fork 2 and waits for fork 3
+Philosopher 3 holds fork 3 and waits for fork 4
+Philosopher 4 holds fork 4 and waits for fork 5
+Philosopher 5 holds fork 5 and waits for fork 1
+```
 
-That's a **deadlock** caused by circular wait.
+Take fork 1. The only thread waiting for it is philosopher 5. For philosopher 1 to release it, he has to eat first. He needs fork 2, and philosopher 2 needs fork 3. Follow the same reasoning and you end up back at philosopher 5.
 
-I can break the cycle by numbering the forks from 1 to 5 and always taking the lower number first. That means the philosopher between forks 5 and 1 reaches for 1 first.
+A fair `ReentrantLock` favors the thread that has been waiting the longest when the lock becomes available. Here, none of the five threads gets to call `unlock()`. [Java ReentrantLock API](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/locks/ReentrantLock.html)
 
-Now anyone holding one fork can only wait for a higher number. The numbers can't keep increasing and come back to where they started. That's why [lock ordering](https://www.cs.cornell.edu/courses/JavaAndDS/files/deadlock.pdf) works.
+## Changing the order of the forks
 
-## Who gets the fork next?
+I can use the fork numbers to decide which lock to acquire first.
 
-Imagine philosopher 2 keeps getting passed over for the same fork while the others keep eating. If that continues indefinitely, it's [starvation](https://docs.oracle.com/javase/tutorial/essential/concurrency/starvelive.html).
+```java
+int first = Math.min(left, right);
+int second = Math.max(left, right);
+```
 
-This is where **fairness** matters. Java's default `ReentrantLock` makes no promises about who goes next. With [`new ReentrantLock(true)`](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/locks/ReentrantLock.html), `lock()` favors whoever has waited longest for that fork. Plain `tryLock()` can still skip the queue.
+For the first four philosophers this gives me the same order. For the last one it gives me `1, 5` instead of `5, 1`.
 
-## How much time do I actually have?
+Suppose philosopher 1 gets fork 1. Philosopher 5 now waits for it with both hands empty. That leaves fork 5 available for philosopher 4, who can eat and release forks 4 and 5.
 
-My simulation measures `time_to_die` from the moment a philosopher **starts** eating. With an 800 ms limit, 200 ms of eating and 200 ms of sleeping use up half of it. I have to think, get both forks and start eating again before the remaining 400 ms run out.
+With this order, a thread holding one fork can only wait for a fork with a higher number. Following the numbers can never bring me back to the fork I started with. [Lock ordering](https://www.cs.cornell.edu/courses/JavaAndDS/files/deadlock.pdf)
 
-Fairness applies to one fork at a time. It can't guarantee I'll get both before the deadline.
+## Time between meals
 
-When I check the logs, I want to know how long it's been since each philosopher started a meal. For anyone who hasn't eaten yet, I count from the start of the simulation.
+If the other four philosophers keep eating while one waits indefinitely, that's **starvation**. In my simulation a philosopher can die even if both forks eventually become available. [Starvation](https://docs.oracle.com/javase/tutorial/essential/concurrency/starvelive.html)
+
+Suppose a philosopher starts eating at `100 ms` and `time_to_die` is `800 ms`. He eats for `200 ms` and sleeps for another `200 ms`. By the time he wakes up at `500 ms`, he has to think, pick up both forks and start eating again before `900 ms`. A fair lock on each fork can’t guarantee that.
+
+When I read the logs, I compare the timestamps of two consecutive `is eating` lines for the same philosopher. The first meal already counts toward the time between the two. For a philosopher who hasn't eaten yet, I count from the start of the simulation.
