@@ -11,9 +11,6 @@ kindLabels:
   project:
     heading: Longer projects
     entry: Project
-closing:
-  title: A note on experiments
-  description: This section is a record of the questions behind the code, the decisions made, and what failed along the way.
 linkLabels:
   navigation: Experiment links
   source: Source code

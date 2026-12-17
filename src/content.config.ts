@@ -144,7 +144,6 @@ export const personalSchema = <ImageSchema extends z.ZodType>(
     emptyMessage: text,
     backLabel: text,
     kindLabels: z.record(experimentKind, z.object({ heading: text, entry: text }).strict()),
-    closing: z.object({ title: text, description: text }).strict(),
     linkLabels: z.object({ navigation: text, source: text, demo: text }).strict(),
   }).strict(),
   z.object({

@@ -48,7 +48,8 @@ test('notes and experiments build grouped archives and detail pages from publish
     assert.match(note, /<time datetime="2026-01-03"[^>]*>Jan 3, 2026<\/time>/);
     assert.match(note, /<h2 id="an-observation">An observation<\/h2>[\s\S]*<strong>rendered note<\/strong>/);
 
-    assert.match(experiments, /id="exploration"[\s\S]*An exploration[\s\S]*id="project"[\s\S]*A longer project[\s\S]*A note on experiments/);
+    assert.match(experiments, /id="exploration"[\s\S]*An exploration[\s\S]*id="project"[\s\S]*A longer project/);
+    assert.doesNotMatch(experiments, /A note on experiments|experiments-note-title/);
     assert.match(experiments, /Engineering  \/  Experiment/);
     assert.match(experiments, /Engineering  \/  Project/);
     assert.match(project, /href="\/experiments\/"[^>]*>← Experiments<\/a>/);
@@ -74,7 +75,8 @@ test('notes and experiments build grouped archives and detail pages from publish
     const emptyNotes = await readFile(notesPath, 'utf8');
     const emptyExperiments = await readFile(experimentsPath, 'utf8');
     assert.match(emptyNotes, /No notes have been published yet\./);
-    assert.match(emptyExperiments, /No experiments have been published yet\.[\s\S]*A note on experiments/);
+    assert.match(emptyExperiments, /No experiments have been published yet\./);
+    assert.doesNotMatch(emptyExperiments, /A note on experiments|experiments-note-title/);
     assert.doesNotMatch(emptyNotes + emptyExperiments, /class="content-entry"/);
   } finally {
     await rm(root, { recursive: true, force: true });

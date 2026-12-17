@@ -31,17 +31,4 @@ const groups = (['exploration', 'project'] as const).map(kind => ({
   identity={site.identity}
   footer={site.footer}
   skipLinkLabel={site.skipLinkLabel}
->
-  <section class="experiments-closing" aria-labelledby="experiments-note-title">
-    <h2 id="experiments-note-title">{archive.closing.title}</h2>
-    <p>{archive.closing.description}</p>
-  </section>
-</ArchiveLayout>
-
-<style>
-  .experiments-closing {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-editorial-items);
-  }
-</style>
+/>
