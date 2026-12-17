@@ -15,10 +15,7 @@ const populatedGroups = groups.filter(group => group.entries.length > 0);
 
 <SiteLayout {...siteProps}>
   <div class="archive">
-    <header class="archive-introduction">
-      <h1>{heading}</h1>
-      <p class="type-body">{siteProps.description}</p>
-    </header>
+    <h1 class="visually-hidden">{heading}</h1>
 
     {populatedGroups.length === 0 && <p class="type-body">{emptyMessage}</p>}
 
@@ -37,7 +34,6 @@ const populatedGroups = groups.filter(group => group.entries.length > 0);
 
 <style>
   .archive,
-  .archive-introduction,
   .archive-group,
   .archive-entries {
     display: flex;
@@ -46,10 +42,6 @@ const populatedGroups = groups.filter(group => group.entries.length > 0);
 
   .archive {
     gap: var(--space-section);
-  }
-
-  .archive-introduction {
-    gap: var(--space-introduction);
   }
 
   .archive-group,

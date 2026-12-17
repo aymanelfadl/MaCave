@@ -129,3 +129,11 @@ hr {
   border: 0;
   border-block-start: var(--border-hairline) solid var(--color-separator);
 }
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}

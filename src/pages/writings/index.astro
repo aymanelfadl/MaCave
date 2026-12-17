@@ -22,10 +22,7 @@ const dateFormat = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'nume
   skipLinkLabel={site.skipLinkLabel}
 >
   <div class="writings-archive">
-    <header class="archive-introduction">
-      <h1>{archive.title}</h1>
-      <p class="type-body">{archive.description}</p>
-    </header>
+    <h1 class="visually-hidden">{archive.title}</h1>
 
     {years.size === 0 && <p class="type-body">{archive.emptyMessage}</p>}
 
@@ -52,7 +49,6 @@ const dateFormat = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'nume
 
 <style>
   .writings-archive,
-  .archive-introduction,
   .archive-year,
   .archive-entries {
     display: flex;
@@ -61,10 +57,6 @@ const dateFormat = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'nume
 
   .writings-archive {
     gap: var(--space-section);
-  }
-
-  .archive-introduction {
-    gap: var(--space-introduction);
   }
 
   .archive-year,

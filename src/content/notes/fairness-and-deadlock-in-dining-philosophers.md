@@ -13,6 +13,8 @@ Suppose I use [`new ReentrantLock(true)`](https://docs.oracle.com/en/java/javase
 
 Now I let all five philosophers pick up their left fork. Each needs one more to eat.
 
+![Each philosopher holds the fork with his number. The arrows show who waits for whom, from P1 to P2 to P3 to P4 to P5 and back to P1.](../../assets/deadlock.svg)
+
 I follow fork 1. Only philosopher 5 is waiting for it. Philosopher 1 holds it and needs fork 2. I follow the chain around the table and end up back at 5, still holding fork 5.
 
 That’s a **deadlock**. Every queue has just one waiter, and nobody can release a fork.

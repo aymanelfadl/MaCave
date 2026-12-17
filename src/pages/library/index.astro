@@ -24,10 +24,7 @@ const groups = (['reading', 'finished', 'to-read'] as const)
   skipLinkLabel={site.skipLinkLabel}
 >
   <div class="library-archive">
-    <header class="library-introduction">
-      <h1>{library.title}</h1>
-      <p class="type-body">{library.description}</p>
-    </header>
+    <h1 class="visually-hidden">{library.title}</h1>
 
     {books.length === 0 && <p class="type-body">{library.emptyMessage}</p>}
 
@@ -61,7 +58,6 @@ const groups = (['reading', 'finished', 'to-read'] as const)
 
 <style>
   .library-archive,
-  .library-introduction,
   .library-group,
   .book-list {
     display: flex;
@@ -70,10 +66,6 @@ const groups = (['reading', 'finished', 'to-read'] as const)
 
   .library-archive {
     gap: var(--space-section);
-  }
-
-  .library-introduction {
-    gap: var(--space-introduction);
   }
 
   .library-group,
