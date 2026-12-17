@@ -20,9 +20,7 @@ footer:
   copyright: © 2026 aelfadl.
   navigationLabel: Site navigation
   navigationGroups:
-    - - label: Now
-        href: /now/
-      - label: Library
+    - - label: Library
         href: /library/
     - - label: Writings
         href: /writings/

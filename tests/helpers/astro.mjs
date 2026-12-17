@@ -12,7 +12,7 @@ const contentFixtures = new Set(Object.entries({
   notes: ['shared-state'],
   library: ['oblomov'],
   experiments: ['mutual-exclusion'],
-  personal: ['about', 'experiments', 'home', 'library', 'notes', 'now', 'now-page', 'site', 'writings'],
+  personal: ['about', 'experiments', 'home', 'library', 'notes', 'site', 'writings'],
 }).flatMap(([collection, ids]) => ids.map(id => join('content', collection, `${id}.md`))));
 
 export async function createTestProject(pageFixture) {

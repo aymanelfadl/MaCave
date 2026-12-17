@@ -172,16 +172,7 @@ export const personalSchema = <ImageSchema extends z.ZodType>(
       ),
     }).strict().optional(),
   }).strict(),
-  z.object({
-    ...personalPageFields,
-    kind: z.literal('now-page'),
-    eyebrow: text,
-    updatedLabel: text,
-    emptyMessage: text,
-    closing: text,
-  }).strict(),
   z.object({ ...personalPageFields, kind: z.literal('page'), updated: date.optional() }).strict(),
-  z.object({ ...personalPageFields, kind: z.literal('now'), updated: date }).strict(),
 ]);
 
 const writings = defineCollection({

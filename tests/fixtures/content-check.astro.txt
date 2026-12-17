@@ -13,7 +13,7 @@ const publishedIds = {
   notes: ['published-note'],
   library: ['published-book'],
   experiments: ['published-experiment'],
-  personal: ['about', 'experiments', 'home', 'library', 'notes', 'now-page', 'published-now', 'site', 'writings'],
+  personal: ['about', 'experiments', 'home', 'library', 'notes', 'site', 'writings'],
 };
 let publicationChecks = 0;
 for (const name of collectionNames) {
@@ -41,9 +41,7 @@ const writing = await getPublishedEntry('writings', 'published-writing');
 const note = await getPublishedEntry('notes', 'published-note');
 const book = await getPublishedEntry('library', 'published-book');
 const experiment = await getPublishedEntry('experiments', 'published-experiment');
-const now = await getPublishedEntry('personal', 'published-now');
-assert.ok(writing && note && book && experiment && now);
-assert.ok(now.data.kind === 'now');
+assert.ok(writing && note && book && experiment);
 assert.ok(writing.data.date instanceof Date);
 assert.equal(writing.data.date.toISOString(), '2026-12-06T00:00:00.000Z');
 assert.equal(writing.data.description, 'A short excerpt that invites the reader to explore.');
@@ -55,7 +53,6 @@ const validations = [
   { schema: notesSchema, data: note.data, required: ['title', 'description', 'date', 'category'] },
   { schema: librarySchema, data: book.data, required: ['title', 'description', 'date', 'author', 'status'] },
   { schema: experimentsSchema, data: experiment.data, required: ['title', 'description', 'date', 'category', 'kind'] },
-  { schema: personalSchema, data: now.data, required: ['title', 'description', 'updated'] },
   { schema: personalSchema, data: home.data, required: ['title', 'description', 'eyebrow', 'closing', 'recentWritings'] },
 ];
 let schemaChecks = 0;

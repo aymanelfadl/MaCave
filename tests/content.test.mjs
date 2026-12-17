@@ -9,12 +9,19 @@ const privateMarker = 'DRAFT-CONTENT-MUST-NOT-SHIP';
 async function createProject() {
   const root = await createTestProject('tests/fixtures/content-check.astro.txt');
   try {
+    await writeFile(join(root, 'src/content/personal/private-page.md'), `---
+kind: page
+title: Private page
+description: A draft personal page.
+draft: true
+---
+${privateMarker}
+`);
     const samples = [
       ['writings', 'on-belief-and-identity', 'stable-name', 'published-writing'],
       ['notes', 'shared-state', 'published-note', 'published-note'],
       ['library', 'oblomov', 'published-book', 'published-book'],
       ['experiments', 'mutual-exclusion', 'published-experiment', 'published-experiment'],
-      ['personal', 'now', 'published-now', 'published-now'],
     ];
     for (const [collection, sampleId, fileName, publicId] of samples) {
       const originalPath = join(root, 'src/content', collection, `${sampleId}.md`);
