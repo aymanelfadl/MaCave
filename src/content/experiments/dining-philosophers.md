@@ -73,12 +73,22 @@ The method that checks the queue is `synchronized`. If it's my turn but one of m
 
 ## What I learned
 
-Suppose philosopher 1 is eating. Philosopher 2 asks to eat, then philosopher 3.
+In C I passed `pthread_create()` a function and a pointer to the philosopher. When I got to Java, I had a question. If I wrote the whole routine inside `run()`, why did I have to call `start()`?
 
-Philosopher 2 has to wait for 1. Philosopher 3 could eat alongside 1, but my Java code only checks the request at the front of the queue. So 3 waits too.
+In my version each philosopher extends [`Thread`](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Thread.html) and overrides `run()`. If I call `ph.run()` inside my loop, the main thread sits there eating, thinking and sleeping as the first philosopher. How does it ever get to the second one?
 
-That's the part I find interesting about the two versions. In C, 1 and 4 could eat together when they shouldn't. In Java, 1 and 3 sometimes can't eat together when they could.
+Calling [`ph.start()`](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Thread.html#start()) lets a new thread run that routine while the main thread goes on to start the next philosopher.
 
-Now when I read an `is eating` line, I look for who else was eating at that moment and which forks they had between them.
+I could also write the routine as a [`Runnable`](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Runnable.html). Suppose I move the loop into a method called `live()`.
+
+```java
+Runnable routine = philosopher::live;
+Thread thread = new Thread(routine);
+thread.start();
+```
+
+That looks familiar to me coming from C. I can point to the work I want done, `philosopher::live`, and the thread that will do it.
+
+The main thread still has a job. It checks when each philosopher last ate and how many meals he finished. Once the simulation stops, I call [`join()`](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Thread.html#join()) on each thread. I can set the stop flag while a philosopher is asleep. With `join()` I wait for him to wake up, check the flag and finish his routine.
 
 [Can five fair locks still deadlock?](/notes/fairness-and-deadlock-in-dining-philosophers/)
