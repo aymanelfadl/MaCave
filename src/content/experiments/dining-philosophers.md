@@ -18,6 +18,13 @@ I gave each philosopher a thread and a time limit. If he goes too long without s
 
 ## What I built it with
 
+<div class="stack-icons type-small">
+
+- ![](../../assets/dining-philosophers/stack/c.svg) C
+- ![](../../assets/7irafi/stack/java.svg) Java
+
+</div>
+
 In C I used POSIX threads and a `pthread_mutex_t` for each fork. If I lock a fork, my neighbour has to wait until I unlock it. That's **mutual exclusion**.
 
 Now suppose everyone picks up the fork on his left. Every mutex is doing its job. Each fork has exactly one owner. Who gets to eat first?
